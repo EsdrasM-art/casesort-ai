@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CaseSort AI: Solution Design Report</title>
+<style>
+  @page { size: Letter; margin: 0.65in 0.7in 0.7in; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.4pt; line-height: 1.38; color: #1d2733; }
+  h1 { font-size: 21pt; color: #1f4e79; margin: 0 0 2px; }
+  h2 { font-size: 14pt; color: #1f4e79; border-bottom: 2px solid #1f4e79; padding-bottom: 3px; margin: 18px 0 7px; break-after: avoid; }
+  h3 { font-size: 11.5pt; color: #0f766e; margin: 14px 0 5px; break-after: avoid; }
+  p { margin: 5px 0 7px; }
+  .sub { color: #5b6672; font-size: 10.5pt; margin-bottom: 10px; }
+  .links { background: #f3f7fb; border: 1px solid #d4dfeb; border-radius: 8px; padding: 9px 14px; margin: 10px 0 12px; }
+  .links div { margin: 2px 0; }
+  a { color: #1f4e79; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.6pt; break-inside: auto; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; break-after: avoid; } tbody tr:first-child { break-before: avoid; } th { background: #1f4e79; color: #fff; text-align: left; padding: 5px 7px; font-weight: 600; }
+  td { border-bottom: 1px solid #dfe3e8; padding: 5px 7px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f7f9fb; }
+  td.id { white-space: nowrap; font-weight: 700; color: #1f4e79; }
+  .new { color: #0f766e; font-weight: 700; }
+  figure { margin: 8px 0 12px; text-align: center; break-inside: avoid; }
+  figure img { max-width: 100%; border: 1px solid #e3e7ec; border-radius: 6px; }
+  figcaption { font-size: 9pt; color: #5b6672; margin-top: 3px; }
+  .two { display: flex; gap: 12px; align-items: flex-start; }
+  .two figure { flex: 1; }
+  .note { border-left: 4px solid #6b3fa0; background: #f8f5fc; padding: 7px 12px; margin: 8px 0; }
+  .warn { border-left: 4px solid #b3261e; background: #fdf3f2; padding: 7px 12px; margin: 8px 0; }
+  ul { margin: 4px 0 8px; padding-left: 20px; } li { margin: 2px 0; }
+  code { font-size: 9.4pt; background: #eef1f4; padding: 0 4px; border-radius: 3px; }
+  pre { background: #f3f5f7; border: 1px solid #e0e4e8; border-radius: 6px; padding: 8px 12px; font-size: 9.2pt; break-inside: avoid; }
+  .pb { break-before: page; }
+</style>
+</head>
+<body>
+
+<h1>CaseSort AI</h1>
+<div class="sub">Follow-up coordination and a priority queue for a small personal-injury law office<br>
+Solution Design Report, Final Project · CEN 4010 Principles of Software Engineering<br>
+Esdras Moline (molinee2024@fau.edu) · December 2026</div>
+
+<div class="links">
+  <div><b>GitHub repository:</b> <a href="https://github.com/EsdrasM-art/casesort-ai">https://github.com/EsdrasM-art/casesort-ai</a></div>
+  <div><b>Running prototype:</b> local run, about two minutes to set up, no API key needed. Steps: <a href="https://github.com/EsdrasM-art/casesort-ai#quick-start">README → Quick start</a>. Demo path: <a href="https://github.com/EsdrasM-art/casesort-ai#demo-path-normal-and-exception-cases">README → Demo path</a>. Screenshots of every step are in section 7.</div>
+</div>
+
+<h3>Summary</h3>
+<p>Staff at a small injury firm lose time finding a case file and working out what it needs next: the next date, what is missing, and whether two documents disagree. Nobody can see which matter is most urgent. CaseSort AI reads incoming documents, proposes the key facts and dates with a quote from the source, and flags anything missing or conflicting. Every flag becomes a follow-up task with an owner and a due date, and matters are ranked by their soonest confirmed date. Staff confirm every item. Attorneys decide anything that touches a court date or filing deadline. The system gives no legal advice and contacts no one.</p>
+<p>This report updates Assignments 1 and 2 to match what was built. The main changes answer the Assignment 2 feedback. The architecture now follows the course's canonical Case and Workflow model, and the design adds sequence and state diagrams. Two requirements are new: owned follow-up tasks and attorney review of legal dates. <b>What was planned versus what was built is listed in section 4.4.</b></p>
+
+<!-- ============================================================ -->
+<h2>1. Problem scenario</h2>
+
+<figure><img src="../diagrams/current_workflow.png"><figcaption>Figure 1. Current workflow (before CaseSort). Red steps are where time is lost or work depends on memory.</figcaption></figure>
+
+<p><b>Context.</b> A small personal-injury firm, called "Ashford Legal Partners" here (a made-up name), handles many active matters at once. Paperwork keeps arriving: intake forms, medical records, insurer letters, appointment and court notices. It ends up in folders, email, a case system and a calendar. When a client calls or a date gets close, someone first has to find the file and rebuild its state. Priority depends on who happens to notice.</p>
+
+<p><b>Impact.</b> Staff spend time searching instead of acting. Attorneys wait for files. A close deadline can slip if nobody checks it, and clients feel the delay.</p>
+
+<table>
+<thead><tr><th style="width:20%">Role</th><th>Part in the workflow</th></tr></thead>
+<tr><td>Paralegal / front desk</td><td>Registers documents, reviews extracted items, owns most follow-up tasks</td></tr>
+<tr><td>Office administrator</td><td>Owns the process, reassigns tasks, reads the audit log</td></tr>
+<tr><td>Attorney</td><td>Decides conflicts on hearing dates and filing deadlines, and anything escalated; makes every legal decision</td></tr>
+<tr><td>Client, providers, insurers, court</td><td>Send the documents. CaseSort never contacts them.</td></tr>
+</table>
+
+<h3>1.1 Who cares, and what evidence I have</h3>
+<p>I saw this problem first-hand as a client of a personal-injury firm. Staff spent noticeable time finding my file and others, with no visible way to tell which case was most urgent. The workflow details also follow the course's Injury Law Office scenario.</p>
+<div class="warn"><b>Correction from Assignment 2.</b> Assignment 2 quoted "the stakeholder's own words" ("send it to the AI, and it lines them up"). No one at the firm said that. It was AI-generated text I did not catch, and it has been removed. I have not interviewed firm staff, and there is no proof-of-demand letter. The rules in this prototype, such as due-date windows and what counts as a conflict, are assumptions to check with a real office.</div>
+
+<!-- ============================================================ -->
+<h2>2. Solution architecture</h2>
+
+<figure><img src="../diagrams/architecture.png" style="width:100%"><figcaption>Figure 2. Solution architecture. Numbered boxes are the components; (C) is the check every AI proposal must pass before it is stored.</figcaption></figure>
+
+<p>The architecture follows the canonical <b>(6) Case and Workflow Intelligence Agentic AI Pipeline</b>, with the same seven elements and layout. One element is borrowed from <b>(1) Document Intelligence</b>: the GenAI Extraction Service. CaseSort has to read documents before it can coordinate work. The AI only <i>proposes</i>. Rules check every proposal, and people decide.</p>
+
+<table>
+<thead><tr><th>#</th><th>Canonical element</th><th>What it does in CaseSort</th><th>Code</th></tr></thead>
+<tr><td class="id">1</td><td>Case Intake Service</td><td>Registers a file under a matter with source, type, time and SHA-256; reads text from text, PDF or image (OCR)</td><td><code>intake.py</code></td></tr>
+<tr><td class="id">2</td><td>GenAI Extraction Service <i>(from pattern 1)</i></td><td>Proposes client name, matter number and type, next appointment, hearing date, filing deadline, each with an exact source quote. Uses offline rules by default or Claude via API.</td><td><code>extraction/</code></td></tr>
+<tr><td class="id">3</td><td>Case Record + State Store</td><td>SQLite tables for matters, documents, candidates, flags, tasks, access</td><td><code>db.py</code></td></tr>
+<tr><td class="id">4</td><td>Workflow Orchestrator</td><td>Runs the pipeline, applies the checks, applies every staff action, re-checks the matter after each change</td><td><code>workflow.py</code></td></tr>
+<tr><td class="id">5</td><td>Task + Queue Service</td><td>Gives each flag a task with an owner and due date; ranks the queue three ways</td><td><code>workqueue.py</code></td></tr>
+<tr><td class="id">6</td><td>Deadline + SLA Monitor</td><td>Finds missing dates, conflicting dates and overdue tasks</td><td><code>monitor.py</code></td></tr>
+<tr><td class="id">7</td><td>Human Workbench</td><td>Flask web app with paralegal, administrator and attorney views</td><td><code>web.py</code></td></tr>
+<tr><td class="id">8</td><td>Outcome + Audit Record</td><td>Insert-only log of every action: who, what, when</td><td><code>audit.py</code></td></tr>
+</table>
+
+<p><b>Changed from Assignment 2</b> (feedback: "not aligned with the standard models"). I renamed and merged my nine ad-hoc components into the canonical elements. The Priority Queue Orchestrator and Daily Work Queue became the Task + Queue Service. The Date and Conflict Monitor became the Deadline + SLA Monitor. The Staff Review Workbench and read-only Attorney View became one Human Workbench with role-based views.</p>
+
+<p><b>Alternatives considered.</b></p>
+<ul>
+<li><i>A chatbot that answers "what's urgent?"</i>: rejected. Its answers would be hard to check, and it could sound authoritative without evidence.</li>
+<li><i>Letting the AI pick the right date when two disagree</i>: rejected. Guessing a court date is exactly the mistake the firm cannot afford, so conflicts are always flagged.</li>
+<li><i>A calendar plug-in</i>: rejected. It would rank dates, but it cannot read documents, track who owns follow-up, or show where a date came from.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2>3. Requirement analysis</h2>
+
+<p>Requirements FR-01 to FR-12 are from Assignment 1, with wording tightened. <span class="new">FR-13 and FR-14 are new</span>. They come from the Exercise 1 problem brief (who owns the next action, when it is due, when the attorney must review) and from the canonical Task + Queue element. Every requirement is now implemented and tested.</p>
+
+<h3>3.1 Functional requirements and validation questions</h3>
+<table>
+<thead><tr><th style="width:7%">ID</th><th style="width:33%">Functional requirement</th><th style="width:30%">Validation question</th><th>Expected evidence / test result</th></tr></thead>
+<tr><td class="id">FR-01</td><td>Register each document under one matter ID with source, type and timestamp.</td><td>Does a bundle register under one matter with full metadata?</td><td>All files under one ID with source, type, time, SHA-256. <b>Pass</b></td></tr>
+<tr><td class="id">FR-02</td><td>Extract candidate facts (client name, matter number, matter type), labeled "candidate" until reviewed.</td><td>Is every extracted fact "candidate" before review?</td><td>All extracted facts start as candidate. <b>Pass</b></td></tr>
+<tr><td class="id">FR-03</td><td>Extract candidate dates (appointment, hearing, filing/response deadline) linked to the source.</td><td>Does a date match its source and link back to it?</td><td>Deadline read from a PDF; quote found in document text. <b>Pass</b></td></tr>
+<tr><td class="id">FR-04</td><td>Flag a matter with no known date.</td><td>Is a dateless matter flagged instead of hidden?</td><td>Missing-date flag + task; matter listed under "Needs a confirmed date". <b>Pass</b></td></tr>
+<tr><td class="id">FR-05</td><td>Flag conflicting dates from two sources without choosing one.</td><td>Do two appointment times create a flag naming both?</td><td>Flag names both values and both files; neither confirmed. <b>Pass</b></td></tr>
+<tr><td class="id">FR-06</td><td>Rank active matters by soonest confirmed date, any date type, with staff-selectable order.</td><td>Is the queue strictly soonest-first across types?</td><td>Order matches ascending dates; priority order also tested. <b>Pass</b></td></tr>
+<tr><td class="id">FR-07</td><td>Staff confirm, correct (with reason) or reject any candidate.</td><td>Does a correction update the queue right away?</td><td>Corrected value stored with original; matter moves to top. <b>Pass</b></td></tr>
+<tr><td class="id">FR-08</td><td>Staff can pin a matter in the queue, with a reason recorded.</td><td>Are reason, user and time saved?</td><td>All three in matter history; blank reason refused. <b>Pass</b></td></tr>
+<tr><td class="id">FR-09</td><td>Show all documents for a matter together.</td><td>Can staff get every file for a matter without searching?</td><td>Matter page lists all its documents. <b>Pass</b></td></tr>
+<tr><td class="id">FR-10</td><td>Log every action with user and time.</td><td>Can an admin rebuild a matter's history?</td><td>Ordered history from "matter opened" onward. <b>Pass</b></td></tr>
+<tr><td class="id">FR-11</td><td>Never contact a client or outside party.</td><td>Is there any way for the code to send a message?</td><td>No mail/SMS code; only URL is the optional Claude API. <b>Pass</b></td></tr>
+<tr><td class="id">FR-12</td><td>Never show legal advice, case value or a recommended action.</td><td>Does any page or AI output contain such language?</td><td>23 rendered pages scanned clean; AI item with advice dropped. <b>Pass</b></td></tr>
+<tr><td class="id new">FR-13</td><td><span class="new">Turn every flag into a follow-up task with an owner and a due date; show overdue tasks.</span></td><td>Does every flag have an owned, dated task?</td><td>Every flag has a task; overdue detected. <b>Pass</b></td></tr>
+<tr><td class="id new">FR-14</td><td><span class="new">Send conflicts on hearing dates or filing deadlines to the attorney; only the attorney records the decision.</span></td><td>Can a paralegal close a legal-date conflict?</td><td>Paralegal refused; attorney decision logged. <b>Pass</b></td></tr>
+</table>
+
+<h3>3.2 Non-functional requirements</h3>
+<table>
+<thead><tr><th style="width:8%">ID</th><th style="width:20%">Category</th><th>Measurable requirement</th></tr></thead>
+<tr><td class="id">NFR-01</td><td>Response time</td><td>The queue reflects a confirmed change within 2 minutes. <i>Built: on the next page load.</i></td></tr>
+<tr><td class="id">NFR-02</td><td>Source traceability</td><td>Every fact and date links to its document and quotes the line it came from; an item whose quote is not in the document is dropped.</td></tr>
+<tr><td class="id">NFR-03</td><td>Privacy</td><td>Default mode sends nothing outside the app. The optional AI mode is for synthetic data only, or a provider the firm has approved. <i>Revised: Assignment 1 did not account for an external AI service.</i></td></tr>
+<tr><td class="id">NFR-04</td><td>Security / access</td><td>Login required; staff and attorneys see only matters they are assigned to; the audit log is admin-only.</td></tr>
+<tr><td class="id">NFR-05</td><td>Review-status visibility</td><td>Every item shows one of a fixed set of statuses (enforced by the database).</td></tr>
+<tr><td class="id">NFR-06</td><td>Readability</td><td>One queue row shows matter, client, next date, date type, priority, follow-up status and next task.</td></tr>
+<tr><td class="id">NFR-07</td><td>AI operating context</td><td>AI may only propose facts and dates. If the AI call fails, the offline rules are used and the failure is logged.</td></tr>
+<tr><td class="id">NFR-08</td><td>Retained human authority</td><td>Nothing is ranked until staff confirm it; legal-date conflicts are decided by the attorney.</td></tr>
+<tr><td class="id">NFR-09</td><td>Auditability</td><td>All actions are logged with user and time; the log is insert-only.</td></tr>
+<tr><td class="id">NFR-10</td><td>Reliability</td><td>An unreadable document is kept and flagged, never silently dropped.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>4. Solution design</h2>
+
+<h3>4.1 Behavior: main flow</h3>
+<figure><img src="../diagrams/sequence.png" style="width:100%"><figcaption>Figure 3. Sequence diagram: a document arrives, is processed and reviewed, and the queue updates.</figcaption></figure>
+
+<h3>4.2 Behavior: status models</h3>
+<div class="two">
+<figure><img src="../diagrams/state_candidate.png" style="max-height:250px"><figcaption>Figure 4. An extracted fact or date.</figcaption></figure>
+<figure><img src="../diagrams/state_task.png" style="max-height:250px"><figcaption>Figure 5. A follow-up task.</figcaption></figure>
+</div>
+
+<h3>4.3 Processing rules and controls</h3>
+<table>
+<thead><tr><th style="width:20%">Rule</th><th>Behavior</th></tr></thead>
+<tr><td>Check before storing (C)</td><td>A proposed item is dropped and logged if its quote is not in the document, its date does not parse, or it contains advice or case-value language.</td></tr>
+<tr><td>Missing date</td><td>No usable date on the matter → flag + task for the paralegal, due in 2 business days.</td></tr>
+<tr><td>Conflict</td><td>Same date type with two different values → flag + task, due next business day. Nothing is picked automatically.</td></tr>
+<tr><td>Legal-date conflict</td><td>A conflict on a hearing or filing deadline → task owned by the attorney. The attorney records the decision; staff then reject the wrong value, which closes the flag.</td></tr>
+<tr><td>Misfiled document</td><td>Matter number in the document ≠ matter it was filed under → flag + task.</td></tr>
+<tr><td>Unreadable file</td><td>Fewer than 40 characters of text → kept as "unreadable", flag + task.</td></tr>
+<tr><td>Ranking</td><td>Only confirmed or corrected dates from today on. Pinned matters first. Order by soonest date (default), priority level, or overdue follow-up. Ties: deadline, hearing, appointment, then matter number.</td></tr>
+<tr><td>Reasons required</td><td>Correct, reject, pin, priority change, escalation and closing a task all need a reason or note, and all are logged.</td></tr>
+<tr><td>Auto-close</td><td>Missing-date and conflict flags close, with their task, when a review action removes the problem. They cannot be closed by hand.</td></tr>
+<tr><td>Access</td><td>Paralegals and attorneys see only assigned matters. Attorneys are read-only except for items sent to them.</td></tr>
+</table>
+
+<p><b>Interface contract.</b> An extractor has one method, <code>extract(text) → list of (field, value, source quote)</code>. The Claude extractor asks the model for a JSON array in that shape. The orchestrator never trusts the result until it passes check (C). The data model has eight tables: users, matters, matter_access, documents, candidates, flags, tasks, audit_log. It is listed in <code>docs/architecture.md</code>.</p>
+
+<h3>4.4 Planned versus implemented</h3>
+<table>
+<thead><tr><th style="width:30%">Planned in Assignment 2</th><th style="width:16%">Status</th><th>What was built / why it differs</th></tr></thead>
+<tr><td>Register and digitize documents</td><td>Built</td><td>Text and PDF files are read; images use OCR if Tesseract is installed.</td></tr>
+<tr><td>AI extraction of facts and dates</td><td>Built, changed</td><td>Offline rules by default and Claude as an option, so anyone can run it without a key. Check (C) added.</td></tr>
+<tr><td>Missing and conflicting date flags</td><td>Built</td><td>Plus two flags not in the plan: misfiled document and unreadable file.</td></tr>
+<tr><td>One queue, soonest date first</td><td>Built, extended</td><td>Staff can also order by priority level or overdue follow-up.</td></tr>
+<tr><td>Staff review and override with reason</td><td>Built</td><td>As planned.</td></tr>
+<tr><td>Read-only attorney view</td><td>Changed</td><td>Merged into the workbench; the attorney can now record decisions on escalated items (FR-14).</td></tr>
+<tr><td>Follow-up owners and due dates</td><td>New</td><td>Added from Exercise 1 and the canonical model (FR-13).</td></tr>
+<tr><td>"Corrections improve future extraction" (Assignment 1 diagram)</td><td>Not built</td><td>Corrections are logged, but nothing learns from them. Out of scope for a validated prototype.</td></tr>
+<tr><td>Deployment</td><td>Not built</td><td>Local run only. Hosting a demo with an AI key raises privacy and cost questions I did not want to rush.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>5. Implementation process</h2>
+
+<p><b>Stack.</b> Python 3, Flask and SQLite, plus pdfplumber for PDFs and python-dateutil for dates. I picked these because I can read and explain all of it, it runs anywhere with one <code>pip install</code>, and SQLite needs no server.</p>
+
+<p><b>Build order.</b> I followed the order planned in Assignment 2: storage, then intake, extraction, monitor and queue, then the workbench. Each step was a separate commit with tests. The commit history on GitHub shows the same order.</p>
+
+<table>
+<thead><tr><th style="width:5%">#</th><th style="width:40%">Commit (short)</th><th>What it added</th></tr></thead>
+<tr><td>1</td><td>Set up project: config, store, audit log</td><td>SQLite schema with fixed status values; insert-only audit log</td></tr>
+<tr><td>2</td><td>Case intake service</td><td>File registration, SHA-256, text/PDF/OCR reading, "unreadable" status</td></tr>
+<tr><td>3</td><td>Extraction service</td><td>Offline rules, Claude extractor with fallback, check (C), advice filter</td></tr>
+<tr><td>4</td><td>Monitor, tasks, queue</td><td>Missing/conflict detection, owned tasks with due dates, three queue orders</td></tr>
+<tr><td>5</td><td>Workflow orchestrator</td><td>Pipeline and every staff action, with reasons and logging</td></tr>
+<tr><td>6</td><td>Demo data and seed</td><td>Six synthetic matters, each showing one behavior; dates relative to today</td></tr>
+<tr><td>7</td><td>Human workbench</td><td>Flask pages for queue, matter, tasks, attorney review, intake, audit</td></tr>
+<tr><td>8</td><td>Tests</td><td>39 tests named after requirement IDs</td></tr>
+<tr><td>9</td><td>Fix: date tasks close only through review</td><td>Bug found by clicking through the UI (see below); test 40 added</td></tr>
+<tr><td>10–14</td><td>Diagrams, validation, README, license, CI</td><td>Documentation, GitHub Actions running the tests on every push</td></tr>
+</table>
+
+<h3>5.1 AI assistance</h3>
+<p>I used Claude as a coding and writing assistant. I set the scope and the design decisions: keep CaseSort, add owners and due dates, give staff queue-order options, use Python, and follow the canonical model. Claude wrote most of the first-draft code, tests and documentation from those decisions. Commits with AI-written code are marked <code>Co-authored-by: Claude</code>. The full log is in <code>docs/ai-assistance.md</code>.</p>
+<table>
+<thead><tr><th style="width:42%">AI output</th><th>What I did</th></tr></thead>
+<tr><td>A stakeholder quote in Assignment 2 that no one said</td><td>Removed it and stated the evidence gap plainly (section 1.1)</td></tr>
+<tr><td>A first version that let a paralegal close a conflict task by hand while the conflict stayed open</td><td>Found it in the UI, fixed it, added a test</td></tr>
+<tr><td>A test that used the text "today 23:59" as a date</td><td>The test was wrong, not the code; fixed the test</td></tr>
+<tr><td>A design where the AI was required (needed a key to run anything)</td><td>Changed to offline rules by default, with AI optional</td></tr>
+<tr><td>An architecture diagram with overlapping labels</td><td>Redrawn until it read cleanly</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>6. Validation evidence</h2>
+
+<p><b>40 automated tests, all passing</b> (<code>pytest</code>; also run by GitHub Actions on Python 3.10 and 3.12). They use the offline extractor, so the results are repeatable. The AI path is tested with a fake Claude client: one that returns a fixed answer (to check that a made-up quote is dropped) and one that fails (to check the fallback). The test for each requirement is listed in <code>docs/validation.md</code>.</p>
+
+<table>
+<thead><tr><th style="width:22%">Area</th><th style="width:8%">Tests</th><th>What they show</th></tr></thead>
+<tr><td>Intake and extraction</td><td>14</td><td>Registration metadata, PDF reading, source links, missing and conflicting dates, misfiles, unreadable files, made-up quotes dropped, past visit dates ignored</td></tr>
+<tr><td>Review and queue</td><td>13</td><td>Nothing ranked before review, soonest-first order, corrections re-rank, conflicts close on review, attorney routing, owned tasks, pin and priority orders, overdue tasks, full history</td></tr>
+<tr><td>Controls and web</td><td>13</td><td>Matter access, attorney read-only, no outside contact, no advice language on 23 pages, AI fallback, AI output checked, login required, upload runs the pipeline, audit admin-only</td></tr>
+</table>
+
+<h3>6.1 Normal and exception paths</h3>
+<table>
+<thead><tr><th style="width:24%">Case (demo matter)</th><th style="width:12%">Type</th><th>Observed behavior</th></tr></thead>
+<tr><td>Clean intake form (0185)</td><td>Normal</td><td>Facts and date extracted as candidates; confirmed; matter ranked by its appointment.</td></tr>
+<tr><td>Insurer letter as PDF (0152)</td><td>Normal</td><td>Response deadline read from the PDF and ranked once confirmed.</td></tr>
+<tr><td>Two appointment times (0141)</td><td>Exception</td><td>Conflict flag naming both files; task for Pat due next business day. Rejecting one time closes the flag and the matter enters the queue.</td></tr>
+<tr><td>Hearing moved by amended notice (0163)</td><td>Exception</td><td>Conflict on a legal date → task owned by the attorney; paralegal cannot close it; attorney decision logged.</td></tr>
+<tr><td>Court notice filed under the wrong matter (0152)</td><td>Exception</td><td>Misfile flag naming both matter numbers.</td></tr>
+<tr><td>Medical record with only past dates (0170)</td><td>Exception</td><td>No appointment invented from the visit date; missing-date flag; matter stays visible.</td></tr>
+<tr><td>Blank scanned PDF (0178)</td><td>Exception</td><td>Kept as "unreadable", flagged, task to get a readable copy.</td></tr>
+<tr><td>Paralegal opens another paralegal's matter</td><td>Exception</td><td>"Not allowed" page (403).</td></tr>
+<tr><td>AI call fails or returns non-JSON</td><td>Exception</td><td>Offline rules used; failure logged (tested with a fake client).</td></tr>
+</table>
+
+<div class="note"><b>Not validated:</b> live Claude API calls (tested with a fake client only), real documents and real users, and load or production deployment.</div>
+
+<!-- ============================================================ -->
+<h2>7. How does the system work?</h2>
+
+<p>Here is a walkthrough of the demo as Pat, a paralegal, and then as the attorney.</p>
+
+<p><b>1. Pat logs in and sees the work queue.</b> At the top are matters with a confirmed upcoming date, soonest first, whether it's an appointment or a deadline. Each row shows the priority, any follow-up problems, and the next task with its owner and due date. Below that is "Needs a confirmed date." Matters there aren't ranked yet, but they don't disappear either.</p>
+<figure><img src="../screenshots/queue.png" style="max-height:270px"><figcaption>Figure 6. Work queue for Pat.</figcaption></figure>
+
+<p><b>2. Pat opens Maria Lopez's matter.</b> The intake form says the follow-up appointment is at 10:00 AM, and the clinic notice says 2:30 PM. CaseSort doesn't pick one. It shows a conflict flag with both values and both files, and creates a task for Pat due the next business day. Every extracted item shows the exact line it came from, and the file name links to the document.</p>
+<figure><img src="../screenshots/matter_conflict.png" style="max-height:270px"><figcaption>Figure 7. Conflict flag and follow-up task.</figcaption></figure>
+<figure><img src="../screenshots/review_candidates.png" style="max-height:270px"><figcaption>Figure 8. Extracted items waiting for review, each with its source quote.</figcaption></figure>
+
+<p><b>3. Pat reviews.</b> She confirms the client name. She rejects the 10:00 AM time with a reason, because the clinic visit is the real next appointment. The conflict flag and its task close on their own, the appointment counts as confirmed, and the matter moves into the ranked queue. Every step lands in the history with Pat's name and the time.</p>
+
+<p><b>4. Problems that aren't conflicts also get an owner.</b> David Chen's folder holds a court notice for a different case, so CaseSort flags a possible misfile. Grace Okafor's scanned folder is blank, so it's kept and flagged as unreadable instead of being skipped.</p>
+<div class="two">
+<figure><img src="../screenshots/matter_mismatch.png"><figcaption>Figure 9. Misfiled document flag.</figcaption></figure>
+<figure><img src="../screenshots/matter_unreadable.png"><figcaption>Figure 10. Unreadable scan flag.</figcaption></figure>
+</div>
+
+<p><b>5. Legal dates go to the attorney.</b> In Aisha Thompson's matter, an amended notice moves the hearing. A hearing date is a legal question, so the task goes to Jordan, the attorney. Pat and Sam can't close it. Jordan records the decision, and staff then reject the old date. CaseSort records the decision but never suggests one.</p>
+<figure><img src="../screenshots/attorney_review.png" style="max-height:230px"><figcaption>Figure 11. Attorney review list.</figcaption></figure>
+
+<p><b>6. Access and audit.</b> If Sam tries to open one of Pat's matters, he gets "Not allowed." Alex, the office administrator, can read the full audit log of every registration, extraction, review, override and decision.</p>
+<div class="two">
+<figure><img src="../screenshots/access_denied.png"><figcaption>Figure 12. Access blocked.</figcaption></figure>
+<figure><img src="../screenshots/audit_log.png"><figcaption>Figure 13. Audit log.</figcaption></figure>
+</div>
+
+<h3>Limitations and next steps</h3>
+<ul>
+<li><b>Talk to a real office.</b> Show this prototype to a paralegal and an office administrator, and check the rules: due-date windows, what counts as a conflict, which items need an attorney. This is the most important next step.</li>
+<li>The offline extractor only understands phrasing it has rules for. Test the Claude extractor on a larger synthetic set and measure how often staff must correct it.</li>
+<li>Only one "next appointment" per matter. Add a form for typing a date by hand, and a way to move a misfiled document.</li>
+<li>Demo logins and Flask's development server only. Real accounts and a production server are needed before any real use.</li>
+</ul>
+
+</body>
+</html>

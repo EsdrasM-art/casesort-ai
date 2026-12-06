@@ -4,7 +4,7 @@
 
 CaseSort reads incoming case documents, proposes the key facts and dates it finds, flags what is missing or conflicting, turns every flag into a follow-up task with an owner and a due date, and ranks active matters so the soonest confirmed appointment or deadline is always on top. Staff confirm every item. Attorneys decide anything that touches a legal date. The system gives no legal advice and contacts no one.
 
-Final project for CEN 4010 (Principles of Software Engineering), Florida Atlantic University. Author: Esdras Moline.
+Final project for CEN 4010 (Principles of Software Engineering), Florida Atlantic University. Author: Esdras Moline. Full report: [Solution Design Report (PDF)](docs/report/Esdras_Moline_CaseSort_AI_Final_Report.pdf).
 
 ![Solution architecture](docs/diagrams/architecture.png)
 

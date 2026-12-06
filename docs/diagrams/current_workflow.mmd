@@ -1,0 +1,14 @@
+flowchart LR
+    T["New paperwork arrives<br/>intake form · medical record<br/>insurer letter · court notice"] --> S["Stored in several places<br/>folders · email · case system<br/>calendar · personal notes"]
+    S --> E{"Client calls or<br/>a date gets close"}
+    E --> F["Staff search<br/>for the file"]
+    F --> R["Staff rebuild the state:<br/>next date? anything missing?<br/>do documents disagree?"]
+    R --> P["Whoever notices<br/>decides what is urgent"]
+    P --> A["Staff act"]
+    P --> L["Legal question:<br/>ask the attorney"]
+    classDef pain fill:#fde7e5,stroke:#b3261e,color:#5a1d18
+    classDef norm fill:#ffffff,stroke:#1f4e79,color:#1d2733
+    classDef atty fill:#f5f0fb,stroke:#6b3fa0,color:#3b2160
+    class S,F,R,P pain
+    class T,E,A norm
+    class L atty
