@@ -32,7 +32,7 @@
 <body>
 
 <h1>CaseSort AI</h1>
-<div class="sub">Sorting a small injury firm's cases and documents by priority, so staff can find any file fast<br>
+<div class="sub">Sorting a small injury firm's cases and documents by priority, so staff can find any file quickly.<br>
 Solution Design Report · CEN 4010 Final Project · Esdras Moline (molinee2024@fau.edu) · December 2026</div>
 
 <div class="links">
@@ -40,13 +40,13 @@ Solution Design Report · CEN 4010 Final Project · Esdras Moline (molinee2024@f
 <b>Running prototype:</b> runs locally in about five minutes, no API key needed. See <a href="https://github.com/EsdrasM-art/casesort-ai#quick-start">README → Quick start</a> and <a href="https://github.com/EsdrasM-art/casesort-ai#demo-path-normal-and-exception-cases">Demo path</a>. Screenshots are in section 7.
 </div>
 
-<p><b>Summary.</b> Staff at a small injury firm lose time finding case files and working out which case or document needs attention first. CaseSort AI reads incoming documents and picks out the people named on them and their dates (appointments, hearings, deadlines). Its home page shows who is coming in, in order, with their files ready. It sorts cases and documents by priority, and a search box finds any file. Anything missing or conflicting becomes a task with an owner and a due date. Staff confirm everything the AI reads, and attorneys decide anything that touches a court date or deadline. The system gives no legal advice and contacts no one.</p>
+<p><b>Summary.</b> At a small firm, staff have trouble finding documents, and they still mostly use paper. This can cause them to lose track of or delay appointments, which led me to create a solution. CaseSort AI reads incoming documents and picks out the people named on them and their dates (appointments, hearings, deadlines). The home page shows who's coming in, starting with today, so staff can find the documents and appointments easily. It sorts cases and documents by priority, and a search box finds any file. Anything missing or conflicting becomes a task with an owner and a due date. Staff confirm everything the AI reads, and attorneys decide anything that touches a court date or deadline. The system gives no legal advice and contacts no one.</p>
 
 <h2>1. Problem scenario</h2>
 <figure><img src="../diagrams/current_workflow.png"><figcaption>Figure 1. How the work happens today. Red steps are where time is lost.</figcaption></figure>
-<p>A small personal-injury firm ("Ashford Legal Partners", a made-up name) handles many active cases. Intake forms, medical records, insurer letters and court notices end up in folders, email, a case system and a calendar. When a client calls or arrives, staff first have to find the file and work out its next date and what is missing. Priority depends on who happens to notice. Staff lose time, attorneys wait on files, and a deadline can slip.</p>
+<p>A small personal-injury firm ("Ashford Legal Partners", a false name) handles many active cases. Intake forms, medical records, insurer letters and court notices end up in folders, email, a case system and a calendar. When a client calls or arrives, staff first have to find the file and work out its next date and what is missing. Priority depends on who happens to notice. Staff lose time, attorneys wait on files, and a deadline can slip.</p>
 <p><b>Who uses it:</b> paralegals and front desk (review documents, own most tasks), the office administrator (owns the process, reads the audit log), and attorneys (decide legal-date conflicts and anything escalated).</p>
-<p><b>Who cares, and my evidence.</b> I saw this first-hand as a client of a personal-injury firm, watching staff spend real time finding my file and others. The details also follow the course's Injury Law Office scenario.</p>
+<p><b>Who cares, and my evidence.</b> I saw this first-hand at a law firm that is handling my case. I was recently in an accident, and whenever I go in to get updates or give information, the staff have to scramble to find my case among what looks like hundreds of others. One time it took them about 10 minutes to get back to me while I sat waiting in an empty office, with a ride outside waiting for me, so I needed to leave quickly. A tool like CaseSort would help the attorneys, the paralegals and the clients. It saves everyone time, which means more productivity, more appointments can be scheduled, and clients can get on with their day.</p>
 <div class="note"><b>Correction from Assignment 2:</b> Assignment 2 quoted "the stakeholder's own words." No one at the firm said that. It was AI-generated text I didn't catch, and it has been removed. I have not interviewed firm staff yet.</div>
 
 <h2>2. Solution architecture</h2>
@@ -62,10 +62,10 @@ Solution Design Report · CEN 4010 Final Project · Esdras Moline (molinee2024@f
 <tr><td class="id">7</td><td>Human Workbench</td><td>The website staff and attorneys use</td><td><code>web.py</code></td></tr>
 <tr><td class="id">8</td><td>Outcome + Audit Record</td><td>Logs every action: who, what, when</td><td><code>audit.py</code></td></tr>
 </table>
-<p><b>Changed from Assignment 2:</b> the feedback said my architecture didn't match the standard models, so I renamed and merged my nine components into the canonical ones. <b>Alternatives I rejected:</b> a chatbot (answers are hard to check), letting the AI pick between two conflicting dates (too risky for court dates), and a calendar plug-in (can't read documents or track who owns follow-up).</p>
+<p><b>From Assignment 2:</b> the feedback said that my architecture didn't match the standard models, so I renamed and merged my nine components into the canonical ones. <b>What was rejected:</b> a chatbot (answers are hard to check), letting the AI pick between two conflicting dates (too risky for court dates), and a calendar plug-in (can't read documents or track who follows up).</p>
 
 <h2>3. Requirement analysis</h2>
-<p>FR-01 to FR-12 come from Assignment 1. <span class="new">FR-13 to FR-20 are new</span>: owners and due dates came from Exercise 1, and the rest came from my review of the first build. All 20 are built and tested.</p>
+<p>FR-01 to FR-12 come from Assignment 1. <span class="new">FR-13 to FR-20 are new</span>: owners and due dates came from Exercise 1, and the rest came from my review of the first build. All 20 were built and also tested.</p>
 <table>
 <thead><tr><th>ID</th><th>Functional requirement</th><th>Validation question</th><th>Test result</th></tr></thead>
 <tr><td class="id">FR-01</td><td>Register each document under one case with source, type and time</td><td>Do all files land under one case with full details?</td><td>Pass</td></tr>
@@ -119,8 +119,8 @@ Solution Design Report · CEN 4010 Final Project · Esdras Moline (molinee2024@f
 <p><b>Planned vs. built.</b> Everything planned in Assignment 2 was built. Added beyond the plan: owners and due dates, the Coming in screen, the Documents list, names on documents, search, staff-added tasks, and audit filters. Not built: automatic learning from corrections, and online hosting (it runs locally).</p>
 
 <h2>5. Implementation process</h2>
-<p>I built it in Python with Flask and SQLite, so it is small enough for me to explain and runs with one install. I followed the Assignment 2 build order (storage, intake, extraction, monitor and queue, then the website), committing each step to GitHub with its tests. After running the first version, I redirected it: it ranked cases well, but it didn't show documents, names and who's coming in the way I wanted. That led to FR-15 to FR-18. After my walkthrough I asked for task-adding and audit filters (FR-19, FR-20).</p>
-<p><b>AI assistance.</b> I used Claude as a coding and writing assistant. I made the scope and design decisions, and Claude wrote most of the first-draft code. Commits with AI-written code are marked <code>Co-authored-by: Claude</code>.</p>
+<p>I built it in Python with Flask and SQLite. It's small enough for me to explain and also install. I followed the Assignment 2 build order (storage, intake, extraction, monitor and queue, then the website), committing each step to GitHub with its tests. After running the first version, I redirected it: it ranked cases well, but it didn't show documents, names and who's coming in the way I wanted. That led to FR-15 to FR-18. After my walkthrough I asked for task-adding and also to add audit filters (FR-19, FR-20).</p>
+<p><b>AI assistance.</b> Claude was my coding and writing assistant. I made the scope and design decisions, and Claude wrote most of the first-draft code. I would give it the design and what needed to be added or fixed, and it would help build it, for example the audit log filters and the add-task feature. Essentially, I green-lit what was needed, kept an eye on everything, and decided what was important. Commits with AI-written code are marked <code>Co-authored-by: Claude</code>.</p>
 <table>
 <thead><tr><th style="width:45%">AI output</th><th>What I did</th></tr></thead>
 <tr><td>First build: a ranked list of cases, with no document view or search</td><td>Rejected the direction and asked for documents, names, search and Coming in</td></tr>
@@ -130,7 +130,7 @@ Solution Design Report · CEN 4010 Final Project · Esdras Moline (molinee2024@f
 </table>
 
 <h2>6. Validation evidence</h2>
-<p><b>62 automated tests, all passing</b>, run on every push by GitHub Actions. Each requirement's tests are listed in <code>docs/validation.md</code>. The AI path is tested with a fake AI that returns a made-up quote (dropped) and one that fails (built-in rules take over).</p>
+<p><b>62 automated tests, all passing</b>, run on each push by GitHub Actions. Each requirement's tests are listed in <code>docs/validation.md</code>. The AI path is tested with a fake AI that returns a made-up quote (dropped) and one that fails (built-in rules take over).</p>
 <table>
 <thead><tr><th style="width:36%">Case</th><th style="width:12%">Type</th><th>What happened</th></tr></thead>
 <tr><td>Who comes in tomorrow</td><td>Normal</td><td>David Chen 8:30, then Grace Okafor 9:30, each with their files</td></tr>
