@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+<p class="muted">Every registration, extraction, review, override, flag and task change, newest first. Rows are never edited or deleted.</p>
+{% include "_history.html" %}
+{% endblock %}

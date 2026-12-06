@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.filename }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('matter', matter_id=doc.matter_id) }}">← Back to matter</a></p>
+<h1>{{ doc.filename }}</h1>
+<p class="muted">{{ doc.doc_type.replace('_',' ') }} · {{ doc.source.replace('_',' ') }} · received {{ fmt(doc.received_at) }} · SHA-256 {{ doc.sha256[:12] }}…</p>
+{% if doc.status == 'unreadable' %}
+  <div class="flash error">No text could be read from this file. It was kept and flagged; nothing was extracted from it.</div>
+{% else %}
+  <pre class="doc">{% for line in doc.text.splitlines() %}<span class="{{ 'hl' if highlight and highlight.strip() == line.strip() }}">{{ line }}</span>
+{% endfor %}</pre>
+{% endif %}
+{% endblock %}

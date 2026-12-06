@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Add document{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Add a document</h1>
+  <p class="muted">The file is registered under the matter, read, and sent to the extractor. Everything it finds arrives as a candidate for review.</p>
+  <form method="post" enctype="multipart/form-data" class="stack">
+    <label>Matter
+      <select name="matter_id" id="matter">
+        {% for m in matters %}<option value="{{ m.id }}">{{ m.matter_number }} · {{ m.client_name }}</option>{% endfor %}
+        <option value="new">New matter…</option>
+      </select></label>
+    <fieldset class="stack">
+      <legend class="small muted">Only for a new matter</legend>
+      <label>Matter number <input name="new_number" placeholder="2026-PI-0199"></label>
+      <label>Client name <input name="new_client"></label>
+    </fieldset>
+    <label>Source
+      <select name="source">{% for s in sources %}<option value="{{ s }}">{{ s.replace('_',' ') }}</option>{% endfor %}</select></label>
+    <label>Document type
+      <select name="doc_type">{% for d in doc_types %}<option value="{{ d }}">{{ d.replace('_',' ') }}</option>{% endfor %}</select></label>
+    <label>File (.txt, .pdf or image, 10 MB max) <input type="file" name="file" required></label>
+    <button>Register and extract</button>
+  </form>
+</section>
+{% endblock %}

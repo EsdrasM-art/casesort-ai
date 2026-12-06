@@ -1,0 +1,5 @@
+{% if i.overdue_tasks %}<span class="tag bad">{{ i.overdue_tasks }} overdue</span>{% endif %}
+{% if i.attorney_review %}<span class="tag atty">Attorney review</span>{% endif %}
+{% if i.pending_review %}<span class="tag warn">{{ i.pending_review }} to review</span>{% endif %}
+{% if i.open_tasks and not i.overdue_tasks %}<span class="tag">{{ i.open_tasks }} open task{{ 's' if i.open_tasks > 1 }}</span>{% endif %}
+{% if not (i.overdue_tasks or i.attorney_review or i.pending_review or i.open_tasks) %}<span class="tag ok">Clear</span>{% endif %}

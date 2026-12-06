@@ -1,0 +1,23 @@
+{% set can_close = (t.needs_attorney and g.user.role in ('attorney', 'admin')) or (not t.needs_attorney and g.user.role != 'attorney') %}
+{% if can_close %}
+<form method="post" action="{{ url_for('complete_task', tid=t.id) }}" class="inline">
+  <input name="note" required placeholder="{{ 'Attorney decision (required)' if t.needs_attorney else 'What was done (required)' }}">
+  <button class="small">{{ 'Record decision' if t.needs_attorney else 'Close' }}</button>
+</form>
+{% endif %}
+{% if not t.needs_attorney and g.user.role != 'attorney' %}
+<details><summary class="small">Escalate</summary>
+  <form method="post" action="{{ url_for('escalate_task', tid=t.id) }}" class="inline">
+    <input name="reason" required placeholder="Why attorney review is needed">
+    <button class="small secondary">Send to attorney</button>
+  </form>
+</details>
+{% endif %}
+{% if g.user.role == 'admin' %}
+<details><summary class="small">Reassign</summary>
+  <form method="post" action="{{ url_for('reassign_task', tid=t.id) }}" class="inline">
+    <select name="owner_id">{% for u in users %}<option value="{{ u.id }}">{{ u.display_name }}</option>{% endfor %}</select>
+    <button class="small secondary">Reassign</button>
+  </form>
+</details>
+{% endif %}

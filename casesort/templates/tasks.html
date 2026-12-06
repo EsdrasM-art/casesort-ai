@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Tasks{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>{{ 'My tasks' if scope == 'mine' else 'All open tasks' }}</h1>
+  <p><a href="{{ url_for('tasks', scope='all' if scope == 'mine' else 'mine') }}">{{ 'Show all open tasks I can see' if scope == 'mine' else 'Show only mine' }}</a></p>
+</div>
+<table class="grid">
+  <thead><tr><th>Due</th><th>Matter</th><th>Task</th><th>Owner</th><th></th></tr></thead>
+  <tbody>
+  {% for t in tasks %}
+    <tr>
+      <td class="nowrap">{{ fmt_day(t.due_date) }} {% if t.overdue %}<span class="tag bad">overdue</span>{% endif %}</td>
+      <td><a href="{{ url_for('matter', matter_id=t.matter_id) }}">{{ t.matter_number }}</a><br><span class="muted">{{ t.client_name }}</span></td>
+      <td>{{ t.title }}{% if t.needs_attorney %} <span class="tag atty">Attorney</span>{% endif %}</td>
+      <td>{{ t.owner_name }}</td>
+      <td>{% include "_task_actions.html" %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">No open tasks.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

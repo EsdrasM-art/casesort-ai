@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Work queue{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Work queue</h1>
+  <form method="get" class="inline">
+    <label>Order by
+      <select name="mode" onchange="this.form.submit()">
+        {% for m in modes %}<option value="{{ m }}" {{ 'selected' if m == mode }}>{{ {'soonest': 'Soonest confirmed date', 'priority': 'Priority level, then date', 'overdue': 'Overdue follow-up first'}[m] }}</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button>Apply</button></noscript>
+  </form>
+</div>
+
+<table class="grid">
+  <thead><tr><th>#</th><th>Matter</th><th>Client</th><th>Next confirmed date</th><th>Type</th><th>Priority</th><th>Follow-up</th><th>Next task</th></tr></thead>
+  <tbody>
+  {% for i in ranked %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td><a href="{{ url_for('matter', matter_id=i.matter.id) }}">{{ i.matter.matter_number }}</a>
+        {% if i.matter.pinned %}<span class="tag pin" title="{{ i.matter.pin_reason }}">Pinned</span>{% endif %}</td>
+      <td>{{ i.matter.client_name }}</td>
+      <td class="strong">{{ fmt(i.next_date) }}</td>
+      <td>{{ i.next_label }}</td>
+      <td><span class="tag p-{{ i.matter.priority_level }}">{{ i.matter.priority_level }}</span></td>
+      <td>{% include "_badges.html" %}</td>
+      <td>{% if i.next_task %}{{ i.next_task.title }}<br><span class="muted">{{ i.next_task.owner_name }} · due {{ fmt_day(i.next_task.due_date) }}</span>{% else %}<span class="muted">None</span>{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="muted">No matter has a confirmed upcoming date yet. Review the candidates below.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Needs a confirmed date <span class="muted small">({{ needs_date|length }})</span></h2>
+<p class="muted">These matters have no confirmed upcoming date. They stay visible here until staff confirm one.</p>
+<table class="grid">
+  <thead><tr><th>Matter</th><th>Client</th><th>Why</th><th>Follow-up</th><th>Next task</th></tr></thead>
+  <tbody>
+  {% for i in needs_date %}
+    <tr>
+      <td><a href="{{ url_for('matter', matter_id=i.matter.id) }}">{{ i.matter.matter_number }}</a></td>
+      <td>{{ i.matter.client_name }}</td>
+      <td>{% if i.pending_review %}{{ i.pending_review }} candidate item(s) waiting for review{% else %}No date found in documents{% endif %}</td>
+      <td>{% include "_badges.html" %}</td>
+      <td>{% if i.next_task %}{{ i.next_task.title }}<br><span class="muted">{{ i.next_task.owner_name }} · due {{ fmt_day(i.next_task.due_date) }}</span>{% else %}<span class="muted">None</span>{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">None.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

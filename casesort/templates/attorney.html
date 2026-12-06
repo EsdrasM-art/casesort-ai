@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Attorney review{% endblock %}
+{% block content %}
+<h1>Attorney review</h1>
+<p class="muted">Items that need an attorney's decision: conflicts on hearing dates or filing deadlines, and anything staff escalated. CaseSort records the decision; it does not suggest one.</p>
+<table class="grid">
+  <thead><tr><th>Due</th><th>Matter</th><th>Item</th><th>Assigned to</th><th></th></tr></thead>
+  <tbody>
+  {% for t in tasks %}
+    <tr>
+      <td class="nowrap">{{ fmt_day(t.due_date) }} {% if t.overdue %}<span class="tag bad">overdue</span>{% endif %}</td>
+      <td><a href="{{ url_for('matter', matter_id=t.matter_id) }}">{{ t.matter_number }}</a><br><span class="muted">{{ t.client_name }}</span></td>
+      <td>{{ t.title }}</td>
+      <td>{{ t.owner_name }}</td>
+      <td>{% include "_task_actions.html" %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">Nothing waiting for attorney review.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ m.matter_number }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>{{ m.matter_number }} · {{ m.client_name }}</h1>
+    <p class="muted">{{ m.matter_type }} · Paralegal: {{ m.paralegal or 'unassigned' }} ·
+      Priority <span class="tag p-{{ m.priority_level }}">{{ m.priority_level }}</span>
+      {% if m.pinned %}<span class="tag pin">Pinned: {{ m.pin_reason }}</span>{% endif %}</p>
+  </div>
+  <div class="next">
+    <div class="muted small">Next confirmed date</div>
+    {% if next_date %}<div class="big">{{ fmt(next_date.value) }}</div><div>{{ label(next_date.field) }}</div>
+    {% else %}<div class="big muted">None confirmed</div>{% endif %}
+  </div>
+</div>
+
+{% if staff %}
+<details class="card">
+  <summary>Change queue position or priority</summary>
+  <div class="row">
+    <form method="post" action="{{ url_for('pin', matter_id=m.id) }}" class="stack">
+      <input type="hidden" name="pinned" value="{{ '0' if m.pinned else '1' }}">
+      <label>Reason (required) <input name="reason" required placeholder="e.g. Client called, needs file today"></label>
+      <button>{{ 'Unpin from top of queue' if m.pinned else 'Pin to top of queue' }}</button>
+    </form>
+    <form method="post" action="{{ url_for('priority', matter_id=m.id) }}" class="stack">
+      <label>Priority level
+        <select name="level">{% for p in ['urgent','normal','low'] %}<option {{ 'selected' if p == m.priority_level }}>{{ p }}</option>{% endfor %}</select></label>
+      <label>Reason (required) <input name="reason" required></label>
+      <button>Set priority</button>
+    </form>
+  </div>
+</details>
+{% endif %}
+
+<h2>Flags</h2>
+{% set open_flags = flags|selectattr('status', 'equalto', 'open')|list %}
+{% if not open_flags %}<p class="muted">No open flags.</p>{% endif %}
+{% for f in flags %}
+  <div class="flagbox {{ f.status }} k-{{ f.kind }}">
+    <strong>{{ f.kind.replace('_', ' ')|capitalize }}</strong>
+    <span class="tag {{ 'bad' if f.status == 'open' else 'ok' }}">{{ f.status }}</span>
+    <div>{{ f.detail }}</div>
+    {% if f.status == 'resolved' %}<div class="muted small">Resolved {{ fmt(f.resolved_at) }}: {{ f.resolution_note }}</div>{% endif %}
+    {% if f.status == 'open' and staff and f.kind in ('unreadable_document', 'matter_mismatch') %}
+      <form method="post" action="{{ url_for('resolve_flag', fid=f.id) }}" class="inline">
+        <input name="note" required placeholder="What was done (required)">
+        <button class="small">Resolve</button>
+      </form>
+    {% elif f.status == 'open' %}
+      <div class="muted small">Closes when the dates below are reviewed.</div>
+    {% endif %}
+  </div>
+{% endfor %}
+
+<h2>Follow-up tasks</h2>
+<table class="grid">
+  <thead><tr><th>Task</th><th>Owner</th><th>Due</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for t in tasks %}
+    <tr class="{{ 'done' if t.status == 'done' }}">
+      <td>{{ t.title }}{% if t.needs_attorney %} <span class="tag atty">Attorney</span>{% endif %}</td>
+      <td>{{ t.owner_name }}</td>
+      <td>{{ fmt_day(t.due_date) }} {% if t.overdue %}<span class="tag bad">overdue</span>{% endif %}</td>
+      <td>{{ t.status }}{% if t.completion_note %}<div class="muted small">{{ t.completion_note }}</div>{% endif %}</td>
+      <td>{% if t.status == 'open' %}{% include "_task_actions.html" %}{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">No follow-up tasks.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Extracted facts and dates</h2>
+<p class="muted">Proposed by the extractor. Nothing counts until staff confirm, correct or reject it. Each item links to the line it came from.</p>
+<table class="grid">
+  <thead><tr><th>Item</th><th>Value</th><th>Source</th><th>Status</th>{% if staff %}<th>Review</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for c in candidates %}
+    <tr class="st-{{ c.status }}">
+      <td>{{ label(c.field) }}</td>
+      <td class="strong">{{ fmt(c.value) if c.field in ('next_appointment','hearing_date','filing_deadline') else c.value }}
+        {% if c.status == 'corrected' %}<div class="muted small">was {{ fmt(c.original_value) if 'T' in c.original_value else c.original_value }}</div>{% endif %}</td>
+      <td><a href="{{ url_for('document', doc_id=c.document_id, q=c.source_snippet) }}">{{ c.filename }}</a>
+        <div class="quote">“{{ c.source_snippet }}”</div><div class="muted small">by {{ c.extractor }}</div></td>
+      <td><span class="tag s-{{ c.status }}">{{ c.status }}</span>{% if c.reviewer %}<div class="muted small">{{ c.reviewer }}</div>{% endif %}</td>
+      {% if staff %}<td>
+        {% if c.status == 'candidate' %}
+          <form method="post" action="{{ url_for('confirm', cid=c.id) }}" class="inline"><button class="small">Confirm</button></form>
+          <details><summary class="small">Correct / reject</summary>
+            <form method="post" action="{{ url_for('correct', cid=c.id) }}" class="stack">
+              <input name="value" required value="{{ c.value.replace('T', ' ') }}">
+              <input name="reason" required placeholder="Reason (required)">
+              <button class="small">Save correction</button>
+            </form>
+            <form method="post" action="{{ url_for('reject', cid=c.id) }}" class="stack">
+              <input name="reason" required placeholder="Reason for rejecting (required)">
+              <button class="small secondary">Reject</button>
+            </form>
+          </details>
+        {% endif %}
+      </td>{% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">Nothing extracted yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Documents</h2>
+<table class="grid">
+  <thead><tr><th>File</th><th>Type</th><th>Source</th><th>Received</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for d in documents %}
+    <tr><td><a href="{{ url_for('document', doc_id=d.id) }}">{{ d.filename }}</a></td><td>{{ d.doc_type.replace('_',' ') }}</td>
+      <td>{{ d.source.replace('_',' ') }}</td><td>{{ fmt(d.received_at) }}</td>
+      <td><span class="tag {{ 'bad' if d.status == 'unreadable' }}">{{ d.status }}</span></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>History</h2>
+{% include "_history.html" %}
+{% endblock %}

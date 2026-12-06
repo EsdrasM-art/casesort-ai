@@ -1,0 +1,9 @@
+<table class="grid history">
+  <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead>
+  <tbody>
+  {% for h in history %}
+    <tr><td class="nowrap">{{ fmt(h.ts) }}</td><td>{{ h.actor }}</td><td>{{ h.action.replace('_', ' ') }}</td>
+      <td class="small">{% for k, v in h.detail.items() if v is not none %}<span class="kv"><b>{{ k.replace('_',' ') }}:</b> {{ v }}</span>{% endfor %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
