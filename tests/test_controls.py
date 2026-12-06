@@ -122,8 +122,10 @@ def test_pages_require_login(client):
 
 def test_every_page_renders_without_advice_language(client):
     login(client, "alex")
-    pages = ["/", "/?mode=priority", "/?mode=overdue", "/tasks?scope=all", "/attorney", "/intake", "/audit"]
-    pages += [f"/matters/{i}" for i in range(1, 7)] + [f"/documents/{i}" for i in range(1, 11)]
+    pages = ["/", "/queue", "/queue?mode=priority", "/queue?mode=overdue", "/tasks?scope=all", "/attorney",
+             "/intake", "/audit", "/search?q=chen", "/search?q=hearing"]
+    pages += [f"/documents?order={o}" for o in ("urgent", "attention", "case_priority", "newest")]
+    pages += [f"/matters/{i}" for i in range(1, 7)] + [f"/documents/{i}" for i in range(1, 12)]
     for page in pages:
         r = client.get(page)
         assert r.status_code == 200, page
