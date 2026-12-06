@@ -1,6 +1,6 @@
 # Validation evidence
 
-Run with `pytest`. All 40 tests pass with the offline extractor (no key, no network). CI runs them on every push.
+Run with `pytest`. All 58 tests pass with the offline extractor (no key, no network). CI runs them on every push.
 
 ## Functional requirements
 
@@ -17,9 +17,13 @@ Run with `pytest`. All 40 tests pass with the offline extractor (no key, no netw
 | FR-09 | All documents for a matter come back together | `test_fr09_all_documents_for_a_matter_come_back_together` | Pass |
 | FR-10 | Every action logged with identity and time; history can be rebuilt | `test_fr10_history_of_a_matter_can_be_rebuilt` | Pass |
 | FR-11 | Never contacts a client or outside party | `test_fr11_code_has_no_way_to_contact_anyone` (scans the code: no mail/SMS libraries; the only URL is the optional Claude API) | Pass |
-| FR-12 | Never shows legal advice, case value or a recommended action | `test_fr12_prohibited_language_is_detected`, `test_fr12_ai_output_with_advice_is_dropped`, `test_every_page_renders_without_advice_language` (renders 23 pages) | Pass |
+| FR-12 | Never shows legal advice, case value or a recommended action | `test_fr12_prohibited_language_is_detected`, `test_fr12_ai_output_with_advice_is_dropped`, `test_every_page_renders_without_advice_language` (renders 31 pages) | Pass |
 | FR-13 (new) | Every flag becomes a task with an owner and a due date | `test_every_flag_has_a_task_with_owner_and_due_date`, `test_overdue_task_is_detected` | Pass |
 | FR-14 (new) | Hearing or filing-deadline conflicts go to the attorney; only the attorney closes them | `test_hearing_conflict_goes_to_the_attorney`, `test_date_tasks_cannot_be_closed_by_hand` | Pass |
+| FR-15 (new) | Show the names of the individuals on each document | `test_fr15_names_of_individuals_are_read_from_documents`, `test_fr15_names_are_shown_per_document_with_review_status` | Pass |
+| FR-16 (new) | "Coming in": upcoming appointments in arrival order, with every file on the case linked; unconfirmed or conflicting times shown and labeled | `test_fr16_coming_in_lists_visits_in_arrival_order_with_files`, `test_fr16_unconfirmed_or_conflicting_visit_is_shown_not_hidden`, `test_fr16_coming_in_respects_matter_access`, `test_home_page_is_coming_in` | Pass |
+| FR-17 (new) | Documents list sorted by priority (most urgent, needs attention, case priority, newest), type filter, star important documents | `test_fr17_documents_sorted_most_urgent_first`, `test_fr17_important_document_goes_to_the_top`, `test_fr17_needs_attention_puts_problem_files_first`, `test_fr17_case_priority_and_type_filter`, `test_star_from_the_browser` | Pass |
+| FR-18 (new) | Search by name, case number, file name or document text, only within the user's cases; open the original file | `test_fr18_search_by_name_case_and_file`, `test_fr18_search_finds_words_inside_documents`, `test_fr18_search_only_returns_cases_the_user_can_see`, `test_search_box_works_from_the_browser`, `test_original_file_opens_only_for_allowed_users`, `test_opening_a_file_is_logged` | Pass |
 
 ## Non-functional requirements
 

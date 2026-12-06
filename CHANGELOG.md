@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (2026-12-06)
+
+- **Coming in** home screen: upcoming appointments in arrival order with every file on the case linked.
+- **Documents** screen: names on each document, soonest date, four sort orders, type filter, star important documents.
+- **Search** box on every page: names, case numbers, file names, document text.
+- Names of individuals extracted from documents; original files can be opened (access-checked and logged).
+- 58 tests (FR-01 to FR-18).
+
 ## 1.0.0 (2026-12-06), Final Project prototype
 
 - End-to-end pipeline: intake, extraction (offline rules or Claude), candidate checks, flags, owned follow-up tasks, ranked queue, audit log.

@@ -1,8 +1,15 @@
 # CaseSort AI
 
-**Follow-up coordination and a priority queue for a small personal-injury law office.**
+**Sorts a small personal-injury firm's cases and documents by priority, so staff can find any file fast and have it ready before the client walks in.**
 
-CaseSort reads incoming case documents, proposes the key facts and dates it finds, flags what is missing or conflicting, turns every flag into a follow-up task with an owner and a due date, and ranks active matters so the soonest confirmed appointment or deadline is always on top. Staff confirm every item. Attorneys decide anything that touches a legal date. The system gives no legal advice and contacts no one.
+CaseSort reads incoming case documents and picks out the people named on them and their dates (appointments, hearings, deadlines). It then:
+
+- shows **who is coming in, in arrival order**, with every file on their case one click away;
+- **sorts cases and documents by priority**: soonest date, due soon, case priority, needs attention, or newest;
+- lets staff **find anything from one search box**: a person's name, a case number, a file name, or any word in a document;
+- **flags** what is missing or conflicting and turns each flag into a follow-up task with an owner and a due date.
+
+Staff confirm every item. Attorneys decide anything that touches a legal date. The system gives no legal advice and contacts no one.
 
 Final project for CEN 4010 (Principles of Software Engineering), Florida Atlantic University. Author: Esdras Moline. Full report: [Solution Design Report (PDF)](docs/report/Esdras_Moline_CaseSort_AI_Final_Report.pdf).
 
@@ -21,14 +28,19 @@ The idea came from my own experience as a client of a personal-injury firm, wher
 | Step | What happens | Who decides |
 |---|---|---|
 | 1. Intake | A document (text, PDF or image) is registered under a matter with source, type, time and a SHA-256 fingerprint. Unreadable files are kept and flagged. | Staff upload |
-| 2. Extraction | The extractor proposes client name, matter number, matter type, next appointment, hearing date and filing/response deadline. Each item carries the exact line it came from. | AI proposes |
+| 2. Extraction | The extractor proposes the names of the people on the document (client, patient, plaintiff, claimant…), the matter number and type, and the next appointment, hearing date and filing/response deadline. Each item carries the exact line it came from. | AI proposes |
 | 3. Checks | An item is dropped if its quote is not in the document, its date does not parse, or it contains advice / case-value language. Drops are logged. | Rules |
 | 4. Flags and tasks | Missing date, conflicting dates, unreadable document and possible misfiling each open a flag **and** a task with an owner and a due date. A conflict on a hearing or filing deadline is assigned to the attorney. | Rules |
 | 5. Review | Staff confirm, correct (with a reason) or reject each item. Fixing the dates closes the related flag and task. | Staff |
-| 6. Queue | Active matters are ranked by their soonest **confirmed** date. Staff can order by soonest date, priority level, or overdue follow-up first, and can pin a matter with a reason. Matters with no confirmed date stay visible in their own list. | Staff |
-| 7. Audit | Every action is logged with who and when. The office administrator can read the full log. | — |
+| 6. Coming in (home page) | Upcoming appointments in the order people arrive, grouped by day, with the person's name, the case, open tasks, and every file linked. A time that is not confirmed yet, or that two documents disagree on, is still shown, and clearly labeled. | — |
+| 7. Work queue | Cases ranked by their soonest **confirmed** date. Staff can order by soonest date, priority level, or overdue follow-up first, and can pin a case with a reason. Cases with no confirmed date stay visible in their own list. | Staff |
+| 8. Documents | Every file with the names on it and its soonest date. Sort by most urgent, needs attention, case priority or newest, and filter by type. Staff can star a document as important to keep it on top. | Staff |
+| 9. Search | One box on every page: names, case numbers, file names and words inside documents. Results only include cases the user is assigned to. | — |
+| 10. Audit | Every action, including opening an original file, is logged with who and when. The office administrator can read the full log. | — |
 
-![Work queue](docs/screenshots/queue.png)
+![Coming in: who arrives first, with their files](docs/screenshots/coming_in.png)
+
+![Documents sorted by priority, with the names on each](docs/screenshots/documents.png)
 
 ## Quick start
 
@@ -62,9 +74,12 @@ All demo data is synthetic and dated relative to today, so it never goes stale.
 
 | Matter | What it shows | Try this |
 |---|---|---|
+| — | **Who comes in first** | Log in as `alex`. The home page lists tomorrow's visits in order (David Chen 8:30, Grace Okafor 9:30), then Maria Lopez, then Luis Martinez, each with their files |
+| — | **Find anything** | Type `Thompson` in the search box. As `alex` you get her case and files. As `pat` you only get the notice misfiled under David Chen's case, because Pat isn't assigned to Thompson's case |
+| — | **Documents by priority** | Open **Documents**, switch the order to "Needs attention first", then star a document and watch it move to the top |
 | 2026-PI-0185 Luis Martinez | Normal path: clean intake form, confirmed, ranked | Log in as `pat`, open the queue |
 | 2026-PI-0141 Maria Lopez | **Conflict:** intake form and clinic notice give different appointment times | Open the matter, reject one time with a reason, and watch the flag close and the matter enter the queue |
-| 2026-PI-0152 David Chen | Deadline read from a **PDF**; a court notice for another matter was **misfiled** here | Open the matter, see the mismatch flag, reject the stray hearing date, resolve the flag with a note |
+| 2026-PI-0152 David Chen | Deadline read from a **PDF**; therapy appointment tomorrow; a court notice for another matter was **misfiled** here | Open the matter, see the mismatch flag, reject the stray hearing date, resolve the flag with a note |
 | 2026-PI-0163 Aisha Thompson | Hearing moved by an amended notice: **legal-date conflict → attorney** | Log in as `sam` (cannot close it), then as `jordan` and record the decision |
 | 2026-PI-0170 Robert Kim | Medical record with only past dates: **missing date** flag | See it under "Needs a confirmed date" with a task due in 2 business days |
 | 2026-PI-0178 Grace Okafor | **Unreadable scan** kept and flagged, readable intake form processed | Log in as `sam`, open the matter |
@@ -100,7 +115,7 @@ The Claude reply goes through the same checks as the offline rules. If the call 
 pytest
 ```
 
-40 tests cover every functional requirement (FR-01 to FR-12) and the testable non-functional ones. The tests run with the offline extractor, so they need no key or network. A fake Claude extractor is used to test the AI path: checking its answer, dropping made-up quotes, and falling back when the call fails. GitHub Actions runs the suite on every push ([workflow](.github/workflows/ci.yml)). The full requirement-to-test map is in [docs/validation.md](docs/validation.md).
+58 tests cover every functional requirement (FR-01 to FR-18) and the testable non-functional ones. The tests run with the offline extractor, so they need no key or network. A fake Claude extractor is used to test the AI path: checking its answer, dropping made-up quotes, and falling back when the call fails. GitHub Actions runs the suite on every push ([workflow](.github/workflows/ci.yml)). The full requirement-to-test map is in [docs/validation.md](docs/validation.md).
 
 ## How the code maps to the architecture
 
@@ -110,9 +125,9 @@ The architecture follows the course's canonical **(6) Case and Workflow Intellig
 |---|---|---|
 | 1 | Case Intake Service | [`casesort/intake.py`](casesort/intake.py) |
 | 2 | GenAI Extraction Service | [`casesort/extraction/`](casesort/extraction) (`offline.py`, `claude.py`, checks in `base.py`) |
-| 3 | Case Record + State Store | [`casesort/db.py`](casesort/db.py) (SQLite schema) |
+| 3 | Case Record + State Store | [`casesort/db.py`](casesort/db.py) (SQLite schema), [`casesort/finder.py`](casesort/finder.py) (search and Documents list) |
 | 4 | Workflow Orchestrator | [`casesort/workflow.py`](casesort/workflow.py) |
-| 5 | Task + Queue Service | [`casesort/workqueue.py`](casesort/workqueue.py) |
+| 5 | Task + Queue Service | [`casesort/workqueue.py`](casesort/workqueue.py) (tasks, work queue, Coming in) |
 | 6 | Deadline + SLA Monitor | [`casesort/monitor.py`](casesort/monitor.py) |
 | 7 | Human Workbench | [`casesort/web.py`](casesort/web.py), [`templates/`](casesort/templates) |
 | 8 | Outcome + Audit Record | [`casesort/audit.py`](casesort/audit.py) |
@@ -143,6 +158,8 @@ casesort-ai/
 - **No stakeholder interview yet.** The problem comes from my experience as a client plus the course scenario. The rules (due-date windows, what counts as a conflict) are assumptions to check with a real office.
 - **Offline extractor only understands phrasing it has rules for.** It handles labeled fields and dates on lines that mention an appointment, a hearing or a deadline. The Claude extractor handles freer wording but was tested here only with a fake client, not live calls.
 - **One "next appointment" per matter.** Two genuinely different appointments show as a conflict; staff reject the one that is not next.
+- **Names are found only when labeled** (Client, Patient, Plaintiff, Claimant, Insured, Witness, "Claim of …"). A name only mentioned in a sentence is not picked up by the offline rules.
+- **Search is simple text matching.** It does not handle typos or nicknames.
 - **A missing date is fixed by adding a document** that contains the date. There is no form to type a date by hand yet.
 - **A misfiled document is flagged, not moved.** Staff reject its items and note where it belongs.
 - **Demo login only.** Passwords are `demo`, there is no account management, and the app runs on Flask's development server. It is not production-ready.
