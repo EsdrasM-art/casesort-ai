@@ -37,7 +37,7 @@
 <body>
 
 <h1>CaseSort AI</h1>
-<div class="sub">Follow-up coordination and a priority queue for a small personal-injury law office<br>
+<div class="sub">Sorting a small personal-injury firm's cases and documents by priority, so staff can find any file fast and have it ready when the client walks in<br>
 Solution Design Report, Final Project · CEN 4010 Principles of Software Engineering<br>
 Esdras Moline (molinee2024@fau.edu) · December 2026</div>
 
@@ -47,8 +47,15 @@ Esdras Moline (molinee2024@fau.edu) · December 2026</div>
 </div>
 
 <h3>Summary</h3>
-<p>Staff at a small injury firm lose time finding a case file and working out what it needs next: the next date, what is missing, and whether two documents disagree. Nobody can see which matter is most urgent. CaseSort AI reads incoming documents, proposes the key facts and dates with a quote from the source, and flags anything missing or conflicting. Every flag becomes a follow-up task with an owner and a due date, and matters are ranked by their soonest confirmed date. Staff confirm every item. Attorneys decide anything that touches a court date or filing deadline. The system gives no legal advice and contacts no one.</p>
-<p>This report updates Assignments 1 and 2 to match what was built. The main changes answer the Assignment 2 feedback. The architecture now follows the course's canonical Case and Workflow model, and the design adds sequence and state diagrams. Two requirements are new: owned follow-up tasks and attorney review of legal dates. <b>What was planned versus what was built is listed in section 4.4.</b></p>
+<p>Staff at a small injury firm lose time finding a case file and working out what it needs next. Nobody can see at a glance which case or document is most urgent, or whose file to pull before a client arrives. CaseSort AI reads incoming documents and picks out the people named on them and their dates: appointments, hearings and deadlines. It then does four things:</p>
+<ul>
+<li>Its home page shows <b>who is coming in, in arrival order</b>, with each person's files one click away.</li>
+<li>It <b>sorts cases and documents by priority</b>: soonest date, due soon, case priority, needs attention, or starred as important.</li>
+<li>Staff can <b>find anything from one search box</b>.</li>
+<li>It <b>flags</b> missing or conflicting information as tasks with an owner and a due date.</li>
+</ul>
+<p>Staff confirm everything the AI reads. Attorneys decide anything that touches a court date or filing deadline. The system gives no legal advice and contacts no one.</p>
+<p>This report updates Assignments 1 and 2 to match what was built. The architecture now follows the course's canonical Case and Workflow model, as the Assignment 2 feedback asked, and the design adds sequence and state diagrams. Eight requirements are new (FR-13 to FR-20). <b>What was planned versus what was built is listed in section 4.4.</b></p>
 
 <!-- ============================================================ -->
 <h2>1. Problem scenario</h2>
@@ -81,12 +88,12 @@ Esdras Moline (molinee2024@fau.edu) · December 2026</div>
 <table>
 <thead><tr><th>#</th><th>Canonical element</th><th>What it does in CaseSort</th><th>Code</th></tr></thead>
 <tr><td class="id">1</td><td>Case Intake Service</td><td>Registers a file under a matter with source, type, time and SHA-256; reads text from text, PDF or image (OCR)</td><td><code>intake.py</code></td></tr>
-<tr><td class="id">2</td><td>GenAI Extraction Service <i>(from pattern 1)</i></td><td>Proposes client name, matter number and type, next appointment, hearing date, filing deadline, each with an exact source quote. Uses offline rules by default or Claude via API.</td><td><code>extraction/</code></td></tr>
-<tr><td class="id">3</td><td>Case Record + State Store</td><td>SQLite tables for matters, documents, candidates, flags, tasks, access</td><td><code>db.py</code></td></tr>
+<tr><td class="id">2</td><td>GenAI Extraction Service <i>(from pattern 1)</i></td><td>Proposes the names of the people on the document, matter number and type, next appointment, hearing date and filing deadline, each with an exact source quote. Uses offline rules by default or Claude via API.</td><td><code>extraction/</code></td></tr>
+<tr><td class="id">3</td><td>Case Record + State Store</td><td>SQLite tables for matters, documents, names and dates, flags, tasks, access; search and the Documents list read from here</td><td><code>db.py</code>, <code>finder.py</code></td></tr>
 <tr><td class="id">4</td><td>Workflow Orchestrator</td><td>Runs the pipeline, applies the checks, applies every staff action, re-checks the matter after each change</td><td><code>workflow.py</code></td></tr>
-<tr><td class="id">5</td><td>Task + Queue Service</td><td>Gives each flag a task with an owner and due date; ranks the queue three ways</td><td><code>workqueue.py</code></td></tr>
+<tr><td class="id">5</td><td>Task + Queue Service</td><td>Gives each flag a task with an owner and due date; ranks cases three ways; builds the Coming in list</td><td><code>workqueue.py</code></td></tr>
 <tr><td class="id">6</td><td>Deadline + SLA Monitor</td><td>Finds missing dates, conflicting dates and overdue tasks</td><td><code>monitor.py</code></td></tr>
-<tr><td class="id">7</td><td>Human Workbench</td><td>Flask web app with paralegal, administrator and attorney views</td><td><code>web.py</code></td></tr>
+<tr><td class="id">7</td><td>Human Workbench</td><td>Flask web app: Coming in (home), Work queue, Documents, search, case pages, tasks, attorney review, audit log</td><td><code>web.py</code></td></tr>
 <tr><td class="id">8</td><td>Outcome + Audit Record</td><td>Insert-only log of every action: who, what, when</td><td><code>audit.py</code></td></tr>
 </table>
 
@@ -102,7 +109,7 @@ Esdras Moline (molinee2024@fau.edu) · December 2026</div>
 <!-- ============================================================ -->
 <h2>3. Requirement analysis</h2>
 
-<p>Requirements FR-01 to FR-12 are from Assignment 1, with wording tightened. <span class="new">FR-13 and FR-14 are new</span>. They come from the Exercise 1 problem brief (who owns the next action, when it is due, when the attorney must review) and from the canonical Task + Queue element. Every requirement is now implemented and tested.</p>
+<p>Requirements FR-01 to FR-12 are from Assignment 1, with wording tightened. <span class="new">FR-13 to FR-20 are new</span>. FR-13 and FR-14 come from the Exercise 1 problem brief: who owns the next action, when it is due, and when the attorney must review. FR-15 to FR-20 came from my review of the first build. It ranked cases well, but it did not show the documents and the people the way the office needs (see section 5.1). Every requirement is now implemented and tested.</p>
 
 <h3>3.1 Functional requirements and validation questions</h3>
 <table>
@@ -121,6 +128,12 @@ Esdras Moline (molinee2024@fau.edu) · December 2026</div>
 <tr><td class="id">FR-12</td><td>Never show legal advice, case value or a recommended action.</td><td>Does any page or AI output contain such language?</td><td>23 rendered pages scanned clean; AI item with advice dropped. <b>Pass</b></td></tr>
 <tr><td class="id new">FR-13</td><td><span class="new">Turn every flag into a follow-up task with an owner and a due date; show overdue tasks.</span></td><td>Does every flag have an owned, dated task?</td><td>Every flag has a task; overdue detected. <b>Pass</b></td></tr>
 <tr><td class="id new">FR-14</td><td><span class="new">Send conflicts on hearing dates or filing deadlines to the attorney; only the attorney records the decision.</span></td><td>Can a paralegal close a legal-date conflict?</td><td>Paralegal refused; attorney decision logged. <b>Pass</b></td></tr>
+<tr><td class="id new">FR-15</td><td><span class="new">Show the names of the individuals on each document.</span></td><td>Does each document list the people named on it?</td><td>Patient, plaintiff and "claim of" names read and shown per document; unconfirmed names marked. <b>Pass</b></td></tr>
+<tr><td class="id new">FR-16</td><td><span class="new">Home page lists upcoming appointments in arrival order, with every file on the case linked.</span></td><td>Are visits in time order with their files, and are unconfirmed times shown?</td><td>Order matches times; files listed (source first); unconfirmed and conflicting times labeled, not hidden. <b>Pass</b></td></tr>
+<tr><td class="id new">FR-17</td><td><span class="new">List documents by priority: most urgent, needs attention, case priority or newest; filter by type; star important ones.</span></td><td>Does each order sort as described, and does a starred file go to the top?</td><td>All four orders and the filter verified; starred document first. <b>Pass</b></td></tr>
+<tr><td class="id new">FR-18</td><td><span class="new">Search by name, case number, file name or document text, only within the user's cases; open the original file.</span></td><td>Can staff find a file by a person's name, and only for their own cases?</td><td>Matches found; another paralegal's cases never returned; file opening access-checked and logged. <b>Pass</b></td></tr>
+<tr><td class="id new">FR-19</td><td><span class="new">Staff add their own task to a case with an owner and due date.</span></td><td>Does an added task appear in the owner's task list?</td><td>Task listed; empty title or past date refused. <b>Pass</b></td></tr>
+<tr><td class="id new">FR-20</td><td><span class="new">Filter the audit log by field (e.g. next_appointment, matter_type), action, person, case or text.</span></td><td>Does a field filter return only entries for that field?</td><td>Only matching entries returned. <b>Pass</b></td></tr>
 </table>
 
 <h3>3.2 Non-functional requirements</h3>
@@ -162,6 +175,9 @@ Esdras Moline (molinee2024@fau.edu) · December 2026</div>
 <tr><td>Ranking</td><td>Only confirmed or corrected dates from today on. Pinned matters first. Order by soonest date (default), priority level, or overdue follow-up. Ties: deadline, hearing, appointment, then matter number.</td></tr>
 <tr><td>Reasons required</td><td>Correct, reject, pin, priority change, escalation and closing a task all need a reason or note, and all are logged.</td></tr>
 <tr><td>Auto-close</td><td>Missing-date and conflict flags close, with their task, when a review action removes the problem. They cannot be closed by hand.</td></tr>
+<tr><td>Coming in</td><td>Upcoming client appointments, earliest first, grouped by day. A confirmed time wins. If nothing is confirmed, the visit is still listed at the earliest time found and labeled "not confirmed". If documents disagree, every time is shown. The file the time came from is listed first.</td></tr>
+<tr><td>Document order</td><td>Most urgent: starred, then soonest date on the document, then no date. Needs attention: unreadable or possibly misfiled, then items to review. Case priority: pinned, urgent, normal, low. Newest. Unconfirmed names and dates are shown in grey italics.</td></tr>
+<tr><td>Search</td><td>Case-insensitive match on case number, client, names on documents, file name and document text; only the user's cases.</td></tr>
 <tr><td>Access</td><td>Paralegals and attorneys see only assigned matters. Attorneys are read-only except for items sent to them.</td></tr>
 </table>
 
@@ -176,7 +192,8 @@ Esdras Moline (molinee2024@fau.edu) · December 2026</div>
 <tr><td>One queue, soonest date first</td><td>Built, extended</td><td>Staff can also order by priority level or overdue follow-up.</td></tr>
 <tr><td>Staff review and override with reason</td><td>Built</td><td>As planned.</td></tr>
 <tr><td>Read-only attorney view</td><td>Changed</td><td>Merged into the workbench; the attorney can now record decisions on escalated items (FR-14).</td></tr>
-<tr><td>Follow-up owners and due dates</td><td>New</td><td>Added from Exercise 1 and the canonical model (FR-13).</td></tr>
+<tr><td>Follow-up owners and due dates</td><td>New</td><td>Added from Exercise 1 and the canonical model (FR-13); staff can also add their own tasks (FR-19).</td></tr>
+<tr><td>"Staff do not need to search for a folder" (FR-09)</td><td>Built, extended</td><td>Search box on every page, Documents list with names on each file, and a Coming in home page with files ready (FR-15 to FR-18).</td></tr>
 <tr><td>"Corrections improve future extraction" (Assignment 1 diagram)</td><td>Not built</td><td>Corrections are logged, but nothing learns from them. Out of scope for a validated prototype.</td></tr>
 <tr><td>Deployment</td><td>Not built</td><td>Local run only. Hosting a demo with an AI key raises privacy and cost questions I did not want to rush.</td></tr>
 </table>
@@ -199,13 +216,16 @@ Esdras Moline (molinee2024@fau.edu) · December 2026</div>
 <tr><td>7</td><td>Human workbench</td><td>Flask pages for queue, matter, tasks, attorney review, intake, audit</td></tr>
 <tr><td>8</td><td>Tests</td><td>39 tests named after requirement IDs</td></tr>
 <tr><td>9</td><td>Fix: date tasks close only through review</td><td>Bug found by clicking through the UI (see below); test 40 added</td></tr>
-<tr><td>10–14</td><td>Diagrams, validation, README, license, CI</td><td>Documentation, GitHub Actions running the tests on every push</td></tr>
+<tr><td>10–15</td><td>Diagrams, validation, README, license, CI, first report</td><td>Documentation, GitHub Actions running the tests on every push</td></tr>
+<tr><td>16–19</td><td>Names on documents; Coming in, Documents, search</td><td>Changes after my review of the first build (FR-15 to FR-18); 58 tests</td></tr>
+<tr><td>20–21</td><td>Add-task form; audit log filters</td><td>Requested after my walkthrough (FR-19, FR-20); 62 tests</td></tr>
 </table>
 
 <h3>5.1 AI assistance</h3>
-<p>I used Claude as a coding and writing assistant. I set the scope and the design decisions: keep CaseSort, add owners and due dates, give staff queue-order options, use Python, and follow the canonical model. Claude wrote most of the first-draft code, tests and documentation from those decisions. Commits with AI-written code are marked <code>Co-authored-by: Claude</code>. The full log is in <code>docs/ai-assistance.md</code>.</p>
+<p>I used Claude as a coding and writing assistant. I set the scope and the design decisions: keep CaseSort, add owners and due dates, give staff priority options, use Python, follow the canonical model, and, after testing the first build, redirect it toward documents, names, search and the Coming in screen. Claude wrote most of the first-draft code, tests and documentation from those decisions. Commits with AI-written code are marked <code>Co-authored-by: Claude</code>. The full log is in <code>docs/ai-assistance.md</code>.</p>
 <table>
 <thead><tr><th style="width:42%">AI output</th><th>What I did</th></tr></thead>
+<tr><td>A first build centered on a ranked list of cases, with documents tucked inside each case and no search</td><td>I said it was not what CaseSort is meant to be. I want cases <i>and documents</i> sorted by priority, the people's names on each document, files that are easy to find, and files shown first by who comes in first. This led to FR-15 to FR-18.</td></tr>
 <tr><td>A stakeholder quote in Assignment 2 that no one said</td><td>Removed it and stated the evidence gap plainly (section 1.1)</td></tr>
 <tr><td>A first version that let a paralegal close a conflict task by hand while the conflict stayed open</td><td>Found it in the UI, fixed it, added a test</td></tr>
 <tr><td>A test that used the text "today 23:59" as a date</td><td>The test was wrong, not the code; fixed the test</td></tr>
@@ -216,18 +236,21 @@ Esdras Moline (molinee2024@fau.edu) · December 2026</div>
 <!-- ============================================================ -->
 <h2>6. Validation evidence</h2>
 
-<p><b>40 automated tests, all passing</b> (<code>pytest</code>; also run by GitHub Actions on Python 3.10 and 3.12). They use the offline extractor, so the results are repeatable. The AI path is tested with a fake Claude client: one that returns a fixed answer (to check that a made-up quote is dropped) and one that fails (to check the fallback). The test for each requirement is listed in <code>docs/validation.md</code>.</p>
+<p><b>62 automated tests, all passing</b> (<code>pytest</code>; also run by GitHub Actions on Python 3.10 and 3.12). They use the offline extractor, so the results are repeatable. The AI path is tested with a fake Claude client: one that returns a fixed answer (to check that a made-up quote is dropped) and one that fails (to check the fallback). The test for each requirement is listed in <code>docs/validation.md</code>.</p>
 
 <table>
 <thead><tr><th style="width:22%">Area</th><th style="width:8%">Tests</th><th>What they show</th></tr></thead>
 <tr><td>Intake and extraction</td><td>14</td><td>Registration metadata, PDF reading, source links, missing and conflicting dates, misfiles, unreadable files, made-up quotes dropped, past visit dates ignored</td></tr>
-<tr><td>Review and queue</td><td>13</td><td>Nothing ranked before review, soonest-first order, corrections re-rank, conflicts close on review, attorney routing, owned tasks, pin and priority orders, overdue tasks, full history</td></tr>
-<tr><td>Controls and web</td><td>13</td><td>Matter access, attorney read-only, no outside contact, no advice language on 23 pages, AI fallback, AI output checked, login required, upload runs the pipeline, audit admin-only</td></tr>
+<tr><td>Review and queue</td><td>15</td><td>Nothing ranked before review, soonest-first order, corrections re-rank, conflicts close on review, attorney routing, owned tasks, pin and priority orders, overdue tasks, full history</td></tr>
+<tr><td>Finding people and files</td><td>20</td><td>Names on documents, Coming in order and labels, Documents orders and star, search (names, case numbers, text) limited to the user's cases, opening original files, audit filters, add-task form</td></tr>
+<tr><td>Controls and web</td><td>13</td><td>Matter access, attorney read-only, no outside contact, no advice language on 31 pages, AI fallback, AI output checked, login required, upload runs the pipeline, audit admin-only</td></tr>
 </table>
 
 <h3>6.1 Normal and exception paths</h3>
 <table>
 <thead><tr><th style="width:24%">Case (demo matter)</th><th style="width:12%">Type</th><th>Observed behavior</th></tr></thead>
+<tr><td>Who comes in tomorrow</td><td>Normal</td><td>David Chen 8:30, then Grace Okafor 9:30, each with every file on the case linked.</td></tr>
+<tr><td>Search "Thompson" as Pat</td><td>Exception</td><td>Pat is not on Thompson's case, so only the notice misfiled under Chen's case comes back, marked "Possible misfile".</td></tr>
 <tr><td>Clean intake form (0185)</td><td>Normal</td><td>Facts and date extracted as candidates; confirmed; matter ranked by its appointment.</td></tr>
 <tr><td>Insurer letter as PDF (0152)</td><td>Normal</td><td>Response deadline read from the PDF and ranked once confirmed.</td></tr>
 <tr><td>Two appointment times (0141)</td><td>Exception</td><td>Conflict flag naming both files; task for Pat due next business day. Rejecting one time closes the flag and the matter enters the queue.</td></tr>
@@ -243,32 +266,36 @@ Esdras Moline (molinee2024@fau.edu) · December 2026</div>
 
 <!-- ============================================================ -->
 <h2>7. How does the system work?</h2>
+<p class="muted" style="color:#5b6672">In my own words, after running the prototype.</p>
 
-<p>Here is a walkthrough of the demo as Pat, a paralegal, and then as the attorney.</p>
+<p><b>Coming in.</b> The Coming in screen is the home page. It has the time of each appointment, the clients' names, and the files they have, which makes it easy to see and go to their files when they come in. It also says whether their appointment is confirmed or not, so if they do or don't come in, it isn't an inconvenience, because you'll know if they will show up.</p>
+<figure><img src="../screenshots/coming_in.png" style="max-height:300px"><figcaption>Figure 6. Coming in: who arrives first, with their files ready.</figcaption></figure>
 
-<p><b>1. Pat logs in and sees the work queue.</b> At the top are matters with a confirmed upcoming date, soonest first, whether it's an appointment or a deadline. Each row shows the priority, any follow-up problems, and the next task with its owner and due date. Below that is "Needs a confirmed date." Matters there aren't ranked yet, but they don't disappear either.</p>
-<figure><img src="../screenshots/queue.png" style="max-height:270px"><figcaption>Figure 6. Work queue for Pat.</figcaption></figure>
-
-<p><b>2. Pat opens Maria Lopez's matter.</b> The intake form says the follow-up appointment is at 10:00 AM, and the clinic notice says 2:30 PM. CaseSort doesn't pick one. It shows a conflict flag with both values and both files, and creates a task for Pat due the next business day. Every extracted item shows the exact line it came from, and the file name links to the document.</p>
-<figure><img src="../screenshots/matter_conflict.png" style="max-height:270px"><figcaption>Figure 7. Conflict flag and follow-up task.</figcaption></figure>
-<figure><img src="../screenshots/review_candidates.png" style="max-height:270px"><figcaption>Figure 8. Extracted items waiting for review, each with its source quote.</figcaption></figure>
-
-<p><b>3. Pat reviews.</b> She confirms the client name. She rejects the 10:00 AM time with a reason, because the clinic visit is the real next appointment. The conflict flag and its task close on their own, the appointment counts as confirmed, and the matter moves into the ranked queue. Every step lands in the history with Pat's name and the time.</p>
-
-<p><b>4. Problems that aren't conflicts also get an owner.</b> David Chen's folder holds a court notice for a different case, so CaseSort flags a possible misfile. Grace Okafor's scanned folder is blank, so it's kept and flagged as unreadable instead of being skipped.</p>
+<p><b>Work queue and case pages.</b> You're also able to go to the work queue and see the priority of the clients and their matter number, which we use to tell client information apart. We can also add tasks that we know we need to do for that client.</p>
 <div class="two">
-<figure><img src="../screenshots/matter_mismatch.png"><figcaption>Figure 9. Misfiled document flag.</figcaption></figure>
-<figure><img src="../screenshots/matter_unreadable.png"><figcaption>Figure 10. Unreadable scan flag.</figcaption></figure>
+<figure><img src="../screenshots/queue.png"><figcaption>Figure 7. Work queue, soonest confirmed date first.</figcaption></figure>
+<figure><img src="../screenshots/add_task.png"><figcaption>Figure 8. A case page: files, flags, tasks, and "Add a task".</figcaption></figure>
 </div>
 
-<p><b>5. Legal dates go to the attorney.</b> In Aisha Thompson's matter, an amended notice moves the hearing. A hearing date is a legal question, so the task goes to Jordan, the attorney. Pat and Sam can't close it. Jordan records the decision, and staff then reject the old date. CaseSort records the decision but never suggests one.</p>
-<figure><img src="../screenshots/attorney_review.png" style="max-height:230px"><figcaption>Figure 11. Attorney review list.</figcaption></figure>
+<p><b>Documents.</b> Next we have the documents you can see for each client. Each one has a status, whether it's important, and when it needs to be filed or is due.</p>
+<figure><img src="../screenshots/documents.png" style="max-height:300px"><figcaption>Figure 9. Documents with the names on each file, sorted most urgent first.</figcaption></figure>
 
-<p><b>6. Access and audit.</b> If Sam tries to open one of Pat's matters, he gets "Not allowed." Alex, the office administrator, can read the full audit log of every registration, extraction, review, override and decision.</p>
+<p><b>My tasks and attorney review.</b> My tasks are what I need to do at the moment. The attorney review list is things brought to our attention that need a decision, and there's a description for each one.</p>
 <div class="two">
-<figure><img src="../screenshots/access_denied.png"><figcaption>Figure 12. Access blocked.</figcaption></figure>
-<figure><img src="../screenshots/audit_log.png"><figcaption>Figure 13. Audit log.</figcaption></figure>
+<figure><img src="../screenshots/my_tasks.png"><figcaption>Figure 10. My tasks, with owner and due date.</figcaption></figure>
+<figure><img src="../screenshots/attorney_review.png"><figcaption>Figure 11. Attorney review.</figcaption></figure>
 </div>
+
+<p><b>Adding documents and searching.</b> I can also add documents, and create new cases for my clients if needed. The search box at the top finds a client's name, a matter number, a file name, or a word inside a document. It only shows the cases I'm assigned to.</p>
+<div class="two">
+<figure><img src="../screenshots/search.png"><figcaption>Figure 12. Search for "Thompson".</figcaption></figure>
+<figure><img src="../screenshots/access_denied.png"><figcaption>Figure 13. Opening another paralegal's case is blocked.</figcaption></figure>
+</div>
+
+<p><b>Audit log.</b> Lastly there's the audit log. I can see whether changes were made or a case was added, what it was, when it was added, and details about it. It could be a new document, a deadline, another appointment, or a matter. It's there if you need to do a deep dive, and it keeps track of everything like an archive. I can filter it, for example to only <code>next_appointment</code> or <code>matter_type</code> changes.</p>
+<figure><img src="../screenshots/audit_log.png" style="max-height:280px"><figcaption>Figure 14. Audit log filtered to next_appointment.</figcaption></figure>
+
+<p>The website is simple, but it works and it's effective.</p>
 
 <h3>Limitations and next steps</h3>
 <ul>

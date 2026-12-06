@@ -57,7 +57,7 @@ out.append(f'<text x="790" y="{CY+23}" font-size="15" font-weight="700" fill="#f
 
 # outside: trigger, output, external dependency, people
 box(30, 280, 135, 120, "Case trigger", "New document:|scan, portal upload,|intake form, email", GRAY, fill="#f6f7f9")
-box(1115, 255, 145, 165, "Outcome", "Ranked queue of|confirmed dates|Owned follow-up|tasks + due dates|Attorney escalation", TEAL, fill="#eef8f6")
+box(1115, 245, 145, 185, "Outcome", "Who comes in first,|files ready|Cases + documents|by priority|Owned tasks|Attorney escalation", TEAL, fill="#eef8f6")
 box(370, 84, 195, 58, "Anthropic Claude API", "optional · synthetic data only", GRAY, fill="#f6f7f9", dash=True)
 box(790, 700, 300, 60, "People", "Paralegal · Office admin · Attorney", PURPLE, fill="#f5f0fb")
 
@@ -66,14 +66,14 @@ y, h, w = 235, 125, 155
 xs = [215, 390, 565, 740, 915]
 box(xs[0], y, w, h, "Case Intake|Service", "registers file under|a matter, reads text|(PDF, text, OCR)", NAVY, 1)
 box(xs[1], y, w, h, "GenAI Extraction|Service", "proposes facts and|dates, each with an|exact source quote", NAVY, 2)
-box(xs[2], y, w, h, "Case Record +|State Store", "matters, documents,|candidates, flags,|tasks (SQLite)", NAVY, 3)
+box(xs[2], y, w, h, "Case Record +|State Store", "matters, documents,|names, dates, flags,|tasks; search (SQLite)", NAVY, 3)
 box(xs[3], y, w, h, "Workflow|Orchestrator", "runs the pipeline,|applies review|actions + rules", NAVY, 4)
-box(xs[4], y, w, h, "Task + Queue|Service", "owner + due date|per flag; ranked|queue (3 orders)", NAVY, 5)
+box(xs[4], y, w, h, "Task + Queue|Service", "owned tasks; Coming|in list; case and|document priority", NAVY, 5)
 
 # bottom row
 by = 470
 box(565, by, w, h, "Deadline +|SLA Monitor", "missing date,|date conflict,|overdue tasks", NAVY, 6)
-box(815, by, 135, h, "Human|Workbench", "confirm · correct|reject · override|escalate · decide", PURPLE, 7, fill="#faf7fd")
+box(815, by, 135, h, "Human|Workbench", "Coming in · search|confirm · correct|override · decide", PURPLE, 7, fill="#faf7fd")
 box(963, by, 112, h, "Outcome +|Audit Record", "every action,|who + when", NAVY, 8)
 
 # control gate (applies on the 2 -> 3 arrow, marked C)
