@@ -1,6 +1,7 @@
 """Rule-based extractor. Default mode: no API key and no network needed.
 
-It reads labeled fields ("Client Name: ...") and looks for dates on lines that
+It reads labeled fields ("Client Name: ...", "Patient: ..."), finds the names
+of the individuals a document is about, and looks for dates on lines that
 mention an appointment, a hearing or a deadline. It is predictable, which is
 why the tests use it, but it only understands phrasing it has rules for.
 """
@@ -14,6 +15,15 @@ FACT_RULES = {
     "matter_number": re.compile(r"\b(?:matter|case|file)\s*(?:no\.?|number|#)\s*:?\s*(\d{4}-[A-Z]{2}-\d{3,5})\b", re.I),
     "matter_type": re.compile(r"^\s*matter type\s*:\s*(.+?)\s*$", re.I | re.M),
 }
+
+# Names of the individuals a document is about. The label is matched in any
+# case, but the name itself must be capitalized words ("Maria Lopez").
+NAME = r"([A-Z][A-Za-z.'\-]+(?:[ ][A-Z][A-Za-z.'\-]+){1,3})"
+PERSON_RULES = [
+    re.compile(r"^\s*(?i:patient(?: name)?|plaintiff|defendant|insured|injured party|witness)\s*:\s*"
+               + NAME + r"\s*$", re.M),
+    re.compile(r"\b(?i:claim of)\s+" + NAME),
+]
 
 # Which words on a line tell us what kind of date it is. Order matters:
 # a line about a "hearing deadline" is a deadline, not a hearing.
@@ -41,6 +51,14 @@ class OfflineExtractor:
             m = rule.search(text)
             if m:
                 found.append(Candidate(field, m.group(1), _line_of(text, m.start())))
+
+        seen = set()
+        for rule in PERSON_RULES:
+            for m in rule.finditer(text):
+                name = m.group(1).strip()
+                if name.lower() not in seen:
+                    seen.add(name.lower())
+                    found.append(Candidate("person_name", name, _line_of(text, m.start(1))))
 
         for line in text.splitlines():
             field = next((f for f, kw in DATE_KEYWORDS if kw.search(line)), None)

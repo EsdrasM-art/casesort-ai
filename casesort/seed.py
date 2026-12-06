@@ -60,8 +60,10 @@ def _demo_review(conn, users):
 
     confirm_all("2026-PI-0185", "pat")
     confirm_all("2026-PI-0178", "sam")
-    confirm_all("2026-PI-0152", "pat", fields={"filing_deadline", "client_name"})
+    confirm_all("2026-PI-0152", "pat", fields={"filing_deadline", "next_appointment"})
     confirm_all("2026-PI-0163", "sam", fields={"filing_deadline"})
+    star = conn.execute("SELECT id FROM documents WHERE filename = 'thompson_court_notice.txt'").fetchone()
+    workflow.set_important(conn, users["sam"], star["id"], True)
 
 
 def main():

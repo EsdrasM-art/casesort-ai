@@ -23,6 +23,8 @@ Return ONLY a JSON array. Each item: {"field": ..., "value": ..., "source_quote"
 
 Allowed fields:
 - client_name, matter_number (format like 2026-PI-0141), matter_type
+- person_name: each individual the document is about (patient, plaintiff,
+  claimant, insured, witness), one item per person
 - next_appointment: an upcoming client appointment (medical or office)
 - hearing_date: a court hearing or mediation
 - filing_deadline: a filing or response deadline

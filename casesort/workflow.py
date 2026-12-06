@@ -41,7 +41,8 @@ def process_document(conn, document_id, extractor, actor):
 
     if doc["status"] == "unreadable":
         open_flag(conn, matter_id, "unreadable_document", None,
-                  f"Could not read text from {doc['filename']}. Nothing was extracted.", actor)
+                  f"Could not read text from {doc['filename']}. Nothing was extracted.", actor,
+                  document_id=document_id)
         conn.commit()
         return []
 
@@ -80,29 +81,31 @@ def _check_matter_number(conn, matter_id, doc, accepted, actor):
         if c.field == "matter_number" and c.value.upper() != matter["matter_number"].upper():
             open_flag(conn, matter_id, "matter_mismatch", None,
                       f"{doc['filename']} names matter {c.value}, but it was filed under "
-                      f"{matter['matter_number']}.", actor)
+                      f"{matter['matter_number']}.", actor, document_id=doc["id"])
 
 
 # ---------------------------------------------------------------- flags + tasks
 
-def open_flag(conn, matter_id, kind, field, detail, actor):
-    """Open a flag and its follow-up task, unless the same flag is already open."""
+def open_flag(conn, matter_id, kind, field, detail, actor, document_id=None):
+    """Open a flag and its follow-up task, unless the same flag is already open.
+    Document flags (unreadable, misfiled) are kept per document."""
     existing = conn.execute(
         "SELECT id FROM flags WHERE matter_id = ? AND kind = ? AND IFNULL(field, '') = IFNULL(?, '')"
-        " AND status = 'open' AND (kind NOT IN ('unreadable_document', 'matter_mismatch') OR detail = ?)",
-        (matter_id, kind, field, detail),
+        " AND IFNULL(document_id, 0) = IFNULL(?, 0) AND status = 'open'",
+        (matter_id, kind, field, document_id),
     ).fetchone()
     if existing:
         conn.execute("UPDATE flags SET detail = ? WHERE id = ?", (detail, existing["id"]))
         return existing["id"]
 
     cur = conn.execute(
-        "INSERT INTO flags (matter_id, kind, field, detail, created_at) VALUES (?, ?, ?, ?, ?)",
-        (matter_id, kind, field, detail, audit.now()),
+        "INSERT INTO flags (matter_id, kind, field, document_id, detail, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (matter_id, kind, field, document_id, detail, audit.now()),
     )
     flag_id = cur.lastrowid
     audit.record(conn, "system:monitor", "flag_opened", matter_id, flag_id=flag_id,
-                 kind=kind, field=field, detail=detail)
+                 kind=kind, field=field, document_id=document_id, detail=detail)
 
     needs_attorney = kind == "date_conflict" and field in ATTORNEY_FIELDS
     owner = access.attorney_for(conn, matter_id) if needs_attorney else None
@@ -311,4 +314,17 @@ def set_priority(conn, user, matter_id, level, reason):
     conn.execute("UPDATE matters SET priority_level = ? WHERE id = ?", (level, matter_id))
     audit.record(conn, user["username"], "priority_changed", matter_id,
                  old=old["priority_level"], new=level, reason=reason)
+    conn.commit()
+
+
+def set_important(conn, user, document_id, important):
+    """Star or unstar a document so it sorts to the top of the Documents list."""
+    doc = conn.execute("SELECT * FROM documents WHERE id = ?", (document_id,)).fetchone()
+    if doc is None:
+        raise WorkflowError("No such document.")
+    access.require_staff(conn, user, doc["matter_id"])
+    conn.execute("UPDATE documents SET important = ? WHERE id = ?", (int(important), document_id))
+    audit.record(conn, user["username"],
+                 "document_marked_important" if important else "document_unmarked_important",
+                 doc["matter_id"], document_id=document_id, filename=doc["filename"])
     conn.commit()

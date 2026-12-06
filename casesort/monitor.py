@@ -50,6 +50,7 @@ def label(field: str) -> str:
         "hearing_date": "Hearing",
         "filing_deadline": "Filing / response deadline",
         "client_name": "Client name",
+        "person_name": "Name on document",
         "matter_number": "Matter number",
         "matter_type": "Matter type",
     }.get(field, field)

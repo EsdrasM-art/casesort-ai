@@ -4,7 +4,8 @@ Dates are written relative to today, so the demo never goes stale.
 Each matter shows one behavior:
 
   2026-PI-0141  Maria Lopez     two sources disagree on the appointment time
-  2026-PI-0152  David Chen      insurer deadline (PDF) + a misfiled court notice
+  2026-PI-0152  David Chen      insurer deadline (PDF), therapy appointment tomorrow,
+                                and a misfiled court notice
   2026-PI-0163  Aisha Thompson  hearing moved: conflict on a legal date -> attorney
   2026-PI-0170  Robert Kim      medical record with no upcoming date -> missing date
   2026-PI-0178  Grace Okafor    unreadable scan + a readable intake form
@@ -62,6 +63,11 @@ def documents(today=None):
          f"We have received the medical bills submitted to date.\n"
          f"Please respond by {_d(9, 17, 0, t)} with the remaining records listed below.\n"
          f"- Emergency room records\n- Physical therapy notes\n"),
+        ("2026-PI-0152", "chen_therapy_reminder.txt", "portal_upload", "appointment_notice",
+         f"Sunrise Physical Therapy - Appointment Reminder\nPatient: David Chen\n"
+         f"Referring firm file no. 2026-PI-0152\n"
+         f"Your appointment is confirmed for {_d(1, 8, 30, t)}.\n"
+         f"Please bring your insurance card and a photo ID.\n"),
         ("2026-PI-0152", "court_notice_misfiled.txt", "scan", "court_notice",
          f"COUNTY COURT - NOTICE OF HEARING\nCase No. 2026-PI-0163\nPlaintiff: Aisha Thompson\n"
          f"A hearing is set for {_d(5, 9, 0, t)} in Courtroom 4B.\n"),

@@ -10,7 +10,8 @@ from pathlib import Path
 
 CANDIDATE_STATUSES = ("candidate", "confirmed", "corrected", "rejected")
 DATE_FIELDS = ("next_appointment", "hearing_date", "filing_deadline")
-FACT_FIELDS = ("client_name", "matter_number", "matter_type")
+FACT_FIELDS = ("client_name", "person_name", "matter_number", "matter_type")
+NAME_FIELDS = ("client_name", "person_name")   # names of individuals on a document
 FLAG_KINDS = (
     "missing_date",
     "date_conflict",
@@ -56,6 +57,7 @@ CREATE TABLE IF NOT EXISTS documents (
     sha256      TEXT NOT NULL,
     received_at TEXT NOT NULL,
     status      TEXT NOT NULL CHECK (status IN ('registered', 'processed', 'unreadable')),
+    important   INTEGER NOT NULL DEFAULT 0,      -- staff can star a document
     text        TEXT
 );
 
@@ -80,6 +82,7 @@ CREATE TABLE IF NOT EXISTS flags (
     matter_id       INTEGER NOT NULL REFERENCES matters(id),
     kind            TEXT NOT NULL,
     field           TEXT,
+    document_id     INTEGER REFERENCES documents(id),   -- set for unreadable / misfiled documents
     detail          TEXT NOT NULL,
     status          TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved')),
     created_at      TEXT NOT NULL,
