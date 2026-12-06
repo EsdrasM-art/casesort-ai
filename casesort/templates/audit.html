@@ -3,5 +3,32 @@
 {% block content %}
 <h1>Audit log</h1>
 <p class="muted">Every registration, extraction, review, override, flag and task change, newest first. Rows are never edited or deleted.</p>
+
+<form method="get" class="card filters">
+  <label>Field
+    <select name="field">
+      <option value="">Any field</option>
+      {% for x in choices.fields %}<option value="{{ x }}" {{ 'selected' if x == f.field }}>{{ label(x) }} ({{ x }})</option>{% endfor %}
+    </select></label>
+  <label>Action
+    <select name="action">
+      <option value="">Any action</option>
+      {% for x in choices.actions %}<option value="{{ x }}" {{ 'selected' if x == f.action }}>{{ x.replace('_', ' ') }}</option>{% endfor %}
+    </select></label>
+  <label>Who
+    <select name="actor">
+      <option value="">Anyone</option>
+      {% for x in choices.actors %}<option value="{{ x }}" {{ 'selected' if x == f.actor }}>{{ x }}</option>{% endfor %}
+    </select></label>
+  <label>Case
+    <select name="matter">
+      <option value="">Any case</option>
+      {% for m in matters %}<option value="{{ m.id }}" {{ 'selected' if f.matter and m.id == f.matter|int }}>{{ m.matter_number }} · {{ m.client_name }}</option>{% endfor %}
+    </select></label>
+  <label>Contains <input name="q" value="{{ f.q or '' }}" placeholder="e.g. Lopez, 2:30"></label>
+  <div class="inline"><button>Filter</button> <a href="{{ url_for('audit_log') }}">Clear</a></div>
+</form>
+
+<p class="muted small">{{ history|length }} entr{{ 'y' if history|length == 1 else 'ies' }}</p>
 {% include "_history.html" %}
 {% endblock %}

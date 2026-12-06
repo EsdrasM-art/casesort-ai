@@ -259,6 +259,13 @@ def create_app(settings=None, conn=None):
             success="Queue position updated.")
         return redirect(request.referrer or url_for("queue"))
 
+    @app.post("/matters/<int:matter_id>/tasks")
+    @login_required
+    def add_task(matter_id):
+        act(workflow.add_task, matter_id, request.form.get("title", ""),
+            int(request.form.get("owner_id") or 0), request.form.get("due_date", ""), success="Task added.")
+        return redirect(url_for("matter", matter_id=matter_id))
+
     @app.post("/matters/<int:matter_id>/priority")
     @login_required
     def priority(matter_id):
@@ -327,7 +334,12 @@ def create_app(settings=None, conn=None):
     def audit_log():
         if g.user["role"] != "admin":
             raise access.AccessDenied("Only the office administrator can read the full audit log.")
-        return render_template("audit.html", history=list(reversed(audit.history(db()))))
+        f = {k: request.args.get(k) or None for k in ("field", "action", "actor", "matter", "q")}
+        rows = audit.search(db(), field=f["field"], action=f["action"], actor=f["actor"],
+                            matter_id=int(f["matter"]) if f["matter"] else None, text=f["q"])
+        matters = db().execute("SELECT id, matter_number, client_name FROM matters ORDER BY matter_number").fetchall()
+        return render_template("audit.html", history=rows, f=f, choices=audit.filter_choices(db()),
+                               matters=matters)
 
     return app
 

@@ -28,3 +28,37 @@ def history(conn, matter_id=None):
             "SELECT * FROM audit_log WHERE matter_id = ? ORDER BY id", (matter_id,)
         ).fetchall()
     return [dict(r, detail=json.loads(r["detail"])) for r in rows]
+
+
+def search(conn, field=None, action=None, actor=None, matter_id=None, text=None):
+    """Filter the audit log, newest first.
+
+    field   a fact or date type, e.g. "next_appointment" or "matter_type"
+    action  e.g. "candidate_corrected", "queue_pinned"
+    actor   a username or "system:..."
+    text    any words in the entry's details (case-insensitive)
+    """
+    rows = history(conn, matter_id)
+    text = (text or "").strip().lower()
+    out = []
+    for r in reversed(rows):
+        if field and r["detail"].get("field") != field:
+            continue
+        if action and r["action"] != action:
+            continue
+        if actor and r["actor"] != actor:
+            continue
+        if text and text not in (r["action"] + " " + r["actor"] + " " + json.dumps(r["detail"])).lower():
+            continue
+        out.append(r)
+    return out
+
+
+def filter_choices(conn):
+    """Values to offer in the audit log's filter menus."""
+    rows = history(conn)
+    return {
+        "fields": sorted({r["detail"]["field"] for r in rows if r["detail"].get("field")}),
+        "actions": sorted({r["action"] for r in rows}),
+        "actors": sorted({r["actor"] for r in rows}),
+    }

@@ -81,3 +81,5 @@ nav a { padding: 6px 8px; font-size: 14px; }
 form.search input { width: 190px; }
 button.small { white-space: nowrap; }
 .bigsearch input { width: 480px; max-width: 100%; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.filters label { min-width: 160px; }

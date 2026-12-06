@@ -85,6 +85,19 @@
   </tbody>
 </table>
 
+{% if staff %}
+<details class="card">
+  <summary>Add a task</summary>
+  <form method="post" action="{{ url_for('add_task', matter_id=m.id) }}" class="row">
+    <label>What needs to be done <input name="title" required placeholder="e.g. Request ER records from Memorial"></label>
+    <label>Owner
+      <select name="owner_id">{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if u.display_name == m.paralegal }}>{{ u.display_name }}</option>{% endfor %}</select></label>
+    <label>Due <input type="date" name="due_date" required min="{{ today.isoformat() }}"></label>
+    <div class="stack" style="justify-content:flex-end"><button>Add task</button></div>
+  </form>
+</details>
+{% endif %}
+
 <h2>Extracted facts and dates</h2>
 <p class="muted">Proposed by the extractor. Nothing counts until staff confirm, correct or reject it. Each item links to the line it came from.</p>
 <table class="grid">

@@ -328,3 +328,30 @@ def set_important(conn, user, document_id, important):
                  "document_marked_important" if important else "document_unmarked_important",
                  doc["matter_id"], document_id=document_id, filename=doc["filename"])
     conn.commit()
+
+
+def add_task(conn, user, matter_id, title, owner_id, due_date):
+    """Staff add their own follow-up task to a case (owner and due date required)."""
+    access.require_staff(conn, user, matter_id)
+    title = (title or "").strip()
+    if not title:
+        raise WorkflowError("A task needs a description.")
+    try:
+        due = date.fromisoformat(due_date)
+    except (TypeError, ValueError):
+        raise WorkflowError("Choose a due date.") from None
+    if due < date.today():
+        raise WorkflowError("The due date cannot be in the past.")
+    owner = conn.execute("SELECT * FROM users WHERE id = ?", (owner_id,)).fetchone()
+    if owner is None:
+        raise WorkflowError("Choose who owns the task.")
+    conn.execute("INSERT OR IGNORE INTO matter_access (user_id, matter_id) VALUES (?, ?)",
+                 (owner["id"], matter_id))
+    cur = conn.execute(
+        "INSERT INTO tasks (matter_id, title, owner_id, due_date, needs_attorney, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (matter_id, title, owner["id"], due.isoformat(), int(owner["role"] == "attorney"), audit.now()))
+    audit.record(conn, user["username"], "task_added", matter_id, task_id=cur.lastrowid,
+                 title=title, owner=owner["username"], due_date=due.isoformat())
+    conn.commit()
+    return cur.lastrowid

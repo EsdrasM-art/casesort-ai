@@ -129,3 +129,35 @@ def test_date_tasks_cannot_be_closed_by_hand(conn, users):
                         (matter_id(conn, "2026-PI-0141"),)).fetchone()
     with pytest.raises(workflow.WorkflowError):
         workflow.complete_task(conn, users["pat"], task["id"], "looked at it")
+
+
+def test_staff_can_add_their_own_task(conn, users):
+    from datetime import timedelta
+    mid = matter_id(conn, "2026-PI-0141")
+    due = (date.today() + timedelta(days=3)).isoformat()
+    tid = workflow.add_task(conn, users["pat"], mid, "Request ER records", users["pat"]["id"], due)
+    mine = workqueue.tasks_for(conn, users["pat"])
+    assert any(t["id"] == tid and t["due_date"] == due for t in mine)
+    workflow.complete_task(conn, users["pat"], tid, "Records requested by fax")
+    assert audit.history(conn, mid)[-1]["action"] == "task_completed"
+    with pytest.raises(workflow.WorkflowError):
+        workflow.add_task(conn, users["pat"], mid, "", users["pat"]["id"], due)
+    with pytest.raises(workflow.WorkflowError):
+        workflow.add_task(conn, users["pat"], mid, "Late", users["pat"]["id"], "2000-01-01")
+    with pytest.raises(AccessDenied):
+        workflow.add_task(conn, users["jordan"], mid, "x", users["pat"]["id"], due)
+
+
+def test_audit_log_can_be_filtered(conn, users):
+    (appt,) = candidates(conn, "2026-PI-0185", "next_appointment")
+    workflow.confirm(conn, users["pat"], appt["id"])
+    rows = audit.search(conn, field="next_appointment")
+    assert rows and all(r["detail"]["field"] == "next_appointment" for r in rows)
+    assert audit.search(conn, field="matter_type") and \
+        all(r["detail"]["field"] == "matter_type" for r in audit.search(conn, field="matter_type"))
+    confirmed = audit.search(conn, action="candidate_confirmed", actor="pat")
+    assert len(confirmed) == 1 and confirmed[0]["detail"]["candidate_id"] == appt["id"]
+    assert all(r["matter_id"] == matter_id(conn, "2026-PI-0141")
+               for r in audit.search(conn, matter_id=matter_id(conn, "2026-PI-0141")))
+    assert audit.search(conn, text="lopez")
+    assert "next_appointment" in audit.filter_choices(conn)["fields"]

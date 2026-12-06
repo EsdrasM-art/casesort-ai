@@ -177,3 +177,19 @@ def test_star_from_the_browser(client):
     assert "★ Important" not in client.get("/documents/8").get_data(as_text=True)
     client.post("/documents/8/important", data={"important": "1"})       # Robert Kim's record
     assert "★ Important" in client.get("/documents/8").get_data(as_text=True)
+
+
+def test_audit_filter_page(client):
+    login(client, "alex")
+    page = client.get("/audit?field=next_appointment").get_data(as_text=True)
+    assert "next appointment" in page.lower() and "Filter" in page
+
+
+def test_add_task_from_the_browser(client):
+    from datetime import date, timedelta
+    login(client, "pat")
+    due = (date.today() + timedelta(days=2)).isoformat()
+    r = client.post("/matters/1/tasks", data={"title": "Call clinic to confirm time", "owner_id": "1",
+                                              "due_date": due}, follow_redirects=True)
+    assert "Task added." in r.get_data(as_text=True)
+    assert "Call clinic to confirm time" in client.get("/tasks").get_data(as_text=True)
