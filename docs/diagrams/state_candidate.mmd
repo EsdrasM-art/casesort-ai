@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> candidate: extractor proposes,<br/>passes checks
+    candidate --> confirmed: staff confirm
+    candidate --> corrected: staff correct<br/>+ reason
+    candidate --> rejected: staff reject<br/>+ reason
+    confirmed --> [*]
+    corrected --> [*]
+    rejected --> [*]

@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> open: flag opened<br/>(owner + due date)
+    open --> attorney_review: staff escalate, or<br/>hearing/deadline conflict
+    open --> done: staff close + note,<br/>or condition cleared
+    attorney_review --> done: attorney records<br/>decision
+    done --> [*]
+    note right of open: past due date = shown as overdue

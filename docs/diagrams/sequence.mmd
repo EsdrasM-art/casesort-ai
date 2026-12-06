@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+    actor P as Paralegal
+    participant W as Human Workbench
+    participant I as Case Intake Service
+    participant X as GenAI Extraction Service
+    participant O as Workflow Orchestrator
+    participant S as Case Record + State Store
+    participant M as Deadline + SLA Monitor
+    participant Q as Task + Queue Service
+    participant A as Outcome + Audit Record
+    actor T as Attorney
+
+    P->>W: Upload document for matter
+    W->>I: register(file, matter, source, type)
+    I->>S: save document + SHA-256 (or mark unreadable)
+    I->>A: document_registered
+    W->>O: process_document(doc)
+    O->>X: extract(text)
+    X-->>O: candidates with source quotes
+    O->>O: checks: quote in document, date parses, no advice words
+    O->>S: store passing items as "candidate"
+    O->>A: candidate_extracted / candidate_dropped
+    O->>M: check dates for this matter
+    M-->>O: missing date or conflict?
+    alt condition found
+        O->>S: open flag
+        O->>Q: task with owner + due date
+        Note over O,Q: hearing or deadline conflict: owner is the attorney
+    end
+    P->>W: Confirm, correct (with reason) or reject
+    W->>O: review action
+    O->>S: update status
+    O->>A: candidate_confirmed / corrected / rejected
+    O->>M: re-check dates
+    M-->>O: conflict cleared, flag closes
+    Q-->>W: queue re-ranked, soonest confirmed date first
+    T->>W: Record decision on escalated item
+    W->>A: attorney_decision_recorded
