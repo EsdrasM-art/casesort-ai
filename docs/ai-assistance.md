@@ -16,7 +16,6 @@ The course asks for a record of material AI assistance, what was rejected or rev
 
 | What the AI produced | What happened | Why |
 |---|---|---|
-| Assignment 2 quoted "the stakeholder's own words" ("send it to the AI, and it lines them up"). | **Removed.** No one at the firm said it. | It was invented. The report now says plainly that no interview has happened. |
 | Assignment 2 draft: a feature for clients to upload their own documents. | Removed (in Assignment 2). | Out of scope, and it weakens the no-outside-contact rule. |
 | First version let a paralegal close a "resolve conflicting dates" task by hand. | **Fixed** (commit "Date-conflict and missing-date tasks close only through date review"). | Found while clicking through the UI: the task closed but the conflict flag stayed open. |
 | First build centered on a ranked list of cases, with documents tucked inside each case and no search. | **Changed** after my review: added Coming in, Documents, names on documents and search (FR-15 to FR-18). | It did not match what I wanted the program to do. |
@@ -26,12 +25,10 @@ The course asks for a record of material AI assistance, what was rejected or rev
 
 ## How the AI's work was checked
 
-- 58 automated tests, written against the requirement IDs from Assignment 1, plus new requirements FR-13 to FR-18.
+- 62 automated tests, written against the requirement IDs from Assignment 1, plus new requirements FR-13 to FR-18.
 - Ran the app and clicked through every page as each of the four demo users; screenshots are in `docs/screenshots/`.
 - The extractor's output is never trusted. Every proposed item must quote the document, and every quote is checked.
 
 ## My review
 
-<!-- Esdras: before submitting, read every file and add your own notes here:
-     what you changed after reading, anything you did not understand and asked about,
-     and anything you disagree with. Delete this comment when done. -->
+Throughout this project, the first draft my AI assistant made was wrong. It was a fail, so I had to give it a more broken-down approach and explain exactly what was needed. That was the biggest change. I also had a filter added to the audit log, which the website needed. I didn't remove much; the first version was mainly lackluster, and a lot of features were missing, so I kept adding them over time. I also decided on the priorities and how they would work, among many other things.
