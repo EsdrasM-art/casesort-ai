@@ -36,7 +36,8 @@ The idea came from my own experience as a client of a personal-injury firm, wher
 | 7. Work queue | Cases ranked by their soonest **confirmed** date. Staff can order by soonest date, priority level, or overdue follow-up first, and can pin a case with a reason. Cases with no confirmed date stay visible in their own list. | Staff |
 | 8. Documents | Every file with the names on it and its soonest date. Sort by most urgent, needs attention, case priority or newest, and filter by type. Staff can star a document as important to keep it on top. | Staff |
 | 9. Search | One box on every page: names, case numbers, file names and words inside documents. Results only include cases the user is assigned to. | — |
-| 10. Audit | Every action, including opening an original file, is logged with who and when. The office administrator can read the full log. | — |
+| 10. Tasks | Besides the tasks CaseSort creates from flags, staff can add their own task to any case, with an owner and a due date. | Staff |
+| 11. Audit | Every action, including opening an original file, is logged with who and when. The office administrator can read the full log and filter it by field (e.g. `next_appointment`, `matter_type`), action, person, case or any word. | — |
 
 ![Coming in: who arrives first, with their files](docs/screenshots/coming_in.png)
 
@@ -115,7 +116,7 @@ The Claude reply goes through the same checks as the offline rules. If the call 
 pytest
 ```
 
-58 tests cover every functional requirement (FR-01 to FR-18) and the testable non-functional ones. The tests run with the offline extractor, so they need no key or network. A fake Claude extractor is used to test the AI path: checking its answer, dropping made-up quotes, and falling back when the call fails. GitHub Actions runs the suite on every push ([workflow](.github/workflows/ci.yml)). The full requirement-to-test map is in [docs/validation.md](docs/validation.md).
+62 tests cover every functional requirement (FR-01 to FR-20) and the testable non-functional ones. The tests run with the offline extractor, so they need no key or network. A fake Claude extractor is used to test the AI path: checking its answer, dropping made-up quotes, and falling back when the call fails. GitHub Actions runs the suite on every push ([workflow](.github/workflows/ci.yml)). The full requirement-to-test map is in [docs/validation.md](docs/validation.md).
 
 ## How the code maps to the architecture
 

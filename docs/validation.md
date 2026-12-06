@@ -1,6 +1,6 @@
 # Validation evidence
 
-Run with `pytest`. All 58 tests pass with the offline extractor (no key, no network). CI runs them on every push.
+Run with `pytest`. All 62 tests pass with the offline extractor (no key, no network). CI runs them on every push.
 
 ## Functional requirements
 
@@ -23,6 +23,8 @@ Run with `pytest`. All 58 tests pass with the offline extractor (no key, no netw
 | FR-15 (new) | Show the names of the individuals on each document | `test_fr15_names_of_individuals_are_read_from_documents`, `test_fr15_names_are_shown_per_document_with_review_status` | Pass |
 | FR-16 (new) | "Coming in": upcoming appointments in arrival order, with every file on the case linked; unconfirmed or conflicting times shown and labeled | `test_fr16_coming_in_lists_visits_in_arrival_order_with_files`, `test_fr16_unconfirmed_or_conflicting_visit_is_shown_not_hidden`, `test_fr16_coming_in_respects_matter_access`, `test_home_page_is_coming_in` | Pass |
 | FR-17 (new) | Documents list sorted by priority (most urgent, needs attention, case priority, newest), type filter, star important documents | `test_fr17_documents_sorted_most_urgent_first`, `test_fr17_important_document_goes_to_the_top`, `test_fr17_needs_attention_puts_problem_files_first`, `test_fr17_case_priority_and_type_filter`, `test_star_from_the_browser` | Pass |
+| FR-19 (new) | Staff add their own follow-up task to a case with an owner and a due date | `test_staff_can_add_their_own_task`, `test_add_task_from_the_browser` | Pass |
+| FR-20 (new) | Filter the audit log by field, action, person, case or text | `test_audit_log_can_be_filtered`, `test_audit_filter_page` | Pass |
 | FR-18 (new) | Search by name, case number, file name or document text, only within the user's cases; open the original file | `test_fr18_search_by_name_case_and_file`, `test_fr18_search_finds_words_inside_documents`, `test_fr18_search_only_returns_cases_the_user_can_see`, `test_search_box_works_from_the_browser`, `test_original_file_opens_only_for_allowed_users`, `test_opening_a_file_is_logged` | Pass |
 
 ## Non-functional requirements
