@@ -128,3 +128,68 @@ def tasks_for(conn, user, only_mine=True, today=None):
             continue
         out.append(dict(t, overdue=is_overdue(t, today)))
     return out
+
+
+def coming_in(conn, user, today=None):
+    """Who is coming in, in arrival order, with their files.
+
+    Uses each matter's upcoming client appointments. A confirmed time wins.
+    If nothing is confirmed yet, the visit is still listed (never hidden) at
+    the earliest time found and labeled "not confirmed". If documents disagree
+    on the time, every time is shown and the visit is marked as a conflict.
+    Returns a list of (day, [visits]) in date order.
+    """
+    today = today or date.today()
+    start = datetime.combine(today, datetime.min.time()).isoformat()
+    ids = access.visible_matter_ids(conn, user)
+
+    rows = conn.execute(
+        "SELECT c.*, m.matter_number, m.client_name FROM candidates c JOIN matters m ON m.id = c.matter_id"
+        " WHERE c.field = 'next_appointment' AND c.status IN ('candidate', 'confirmed', 'corrected')"
+        " AND c.value >= ? AND m.status = 'active' ORDER BY c.value", (start,)).fetchall()
+    by_matter = {}
+    for r in rows:
+        if r["matter_id"] in ids:
+            by_matter.setdefault(r["matter_id"], []).append(r)
+
+    visits = []
+    for matter_id, cands in by_matter.items():
+        confirmed = [c for c in cands if c["status"] in ("confirmed", "corrected")]
+        pick = (confirmed or cands)[0]                       # rows are already sorted by time
+        times = sorted({c["value"] for c in cands})
+        docs = conn.execute("SELECT id, filename, doc_type, status FROM documents WHERE matter_id = ?"
+                            " ORDER BY id", (matter_id,)).fetchall()
+        docs = sorted((dict(d, source=d["id"] == pick["document_id"]) for d in docs),
+                      key=lambda d: not d["source"])          # the file the time came from goes first
+        tasks = conn.execute(
+            "SELECT t.*, u.display_name AS owner_name FROM tasks t JOIN users u ON u.id = t.owner_id"
+            " WHERE t.matter_id = ? AND t.status = 'open' ORDER BY t.due_date", (matter_id,)).fetchall()
+        visits.append({
+            "when": pick["value"],
+            "matter_id": matter_id,
+            "matter_number": pick["matter_number"],
+            "client_name": pick["client_name"],
+            "confirmed": bool(confirmed),
+            "conflict": len(times) > 1,
+            "other_times": [t for t in times if t != pick["value"]],
+            "documents": docs,
+            "open_tasks": [dict(t, overdue=is_overdue(t, today)) for t in tasks],
+        })
+
+    visits.sort(key=lambda v: (v["when"], v["matter_number"]))
+    days = []
+    for v in visits:
+        day = date.fromisoformat(v["when"][:10])
+        if not days or days[-1][0] != day:
+            days.append((day, []))
+        days[-1][1].append(v)
+    return days
+
+
+def day_label(day, today=None):
+    today = today or date.today()
+    if day == today:
+        return "Today"
+    if day == today + timedelta(days=1):
+        return "Tomorrow"
+    return day.strftime("%A, %B ") + str(day.day)

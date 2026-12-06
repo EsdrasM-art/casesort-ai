@@ -1,0 +1,29 @@
+{# Shared pieces for showing a document: names, key date, problems, star. #}
+
+{% macro names(d) -%}
+  {% for n in d.names %}<span class="name {{ '' if n.confirmed else 'unconf' }}" title="{{ 'Confirmed by staff' if n.confirmed else 'Read by the extractor, not confirmed yet' }}">{{ n.name }}</span>{% if not loop.last %}, {% endif %}{% else %}<span class="muted">No name found</span>{% endfor %}
+{%- endmacro %}
+
+{% macro key_date(d) -%}
+  {% if d.key_date %}<span class="strong">{{ fmt(d.key_date.value) }}</span><br><span class="muted small">{{ d.key_date.label }}{% if not d.key_date.confirmed %} · <span class="unconf-tag">not confirmed</span>{% endif %}</span>
+  {%- else %}<span class="muted">No upcoming date</span>{% endif %}
+{%- endmacro %}
+
+{% macro problems(d) -%}
+  {% if d.important %}<span class="tag star">★ Important</span>{% endif %}
+  {% if d.status == 'unreadable' %}<span class="tag bad">Unreadable</span>{% endif %}
+  {% if d.misfiled %}<span class="tag bad">Possible misfile</span>{% endif %}
+  {% if d.pending %}<span class="tag warn">{{ d.pending }} to review</span>{% endif %}
+{%- endmacro %}
+
+{% macro file_links(d) -%}
+  <a href="{{ url_for('document', doc_id=d.id) }}" class="strong">{{ d.filename }}</a>
+  <div class="small"><a href="{{ url_for('document_file', doc_id=d.id) }}" target="_blank">Open original</a> · <span class="muted">{{ d.doc_type.replace('_', ' ') }}</span></div>
+{%- endmacro %}
+
+{% macro star_button(d) -%}
+  <form method="post" action="{{ url_for('document_important', doc_id=d.id) }}" class="inline">
+    <input type="hidden" name="important" value="{{ '0' if d.important else '1' }}">
+    <button class="small {{ 'secondary' if d.important else 'ghost' }}" title="Important documents sort to the top">{{ '★ Unstar' if d.important else '☆ Mark important' }}</button>
+  </form>
+{%- endmacro %}

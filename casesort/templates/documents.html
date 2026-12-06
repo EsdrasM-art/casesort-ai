@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "_macros.html" as doc with context %}
+{% block title %}Documents{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Documents</h1>
+    <p class="muted">Every document you can see, with the people named on it and its soonest date.</p>
+  </div>
+  <form method="get" class="inline">
+    <label>Order by
+      <select name="order" onchange="this.form.submit()">
+        {% for key, name in orders.items() %}<option value="{{ key }}" {{ 'selected' if key == order }}>{{ name }}</option>{% endfor %}
+      </select></label>
+    <label>Type
+      <select name="type" onchange="this.form.submit()">
+        <option value="">All types</option>
+        {% for t in doc_types %}<option value="{{ t }}" {{ 'selected' if t == doc_type }}>{{ t.replace('_', ' ') }}</option>{% endfor %}
+      </select></label>
+    <noscript><button>Apply</button></noscript>
+  </form>
+</div>
+
+<table class="grid">
+  <thead><tr><th>Document</th><th>Names on document</th><th>Case</th><th>Soonest date on it</th><th>Status</th>{% if staff %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for d in docs %}
+    <tr>
+      <td>{{ doc.file_links(d) }}</td>
+      <td>{{ doc.names(d) }}</td>
+      <td><a href="{{ url_for('matter', matter_id=d.matter_id) }}">{{ d.matter_number }}</a><br><span class="muted small">{{ d.client_name }}</span></td>
+      <td>{{ doc.key_date(d) }}</td>
+      <td>{{ doc.problems(d) }}</td>
+      {% if staff %}<td>{{ doc.star_button(d) }}</td>{% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">No documents.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted small">Names and dates in grey italics were read by the extractor and are not confirmed yet. They help you find a file; only confirmed dates count in the work queue.</p>
+{% endblock %}

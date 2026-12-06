@@ -9,11 +9,11 @@ from functools import wraps
 from pathlib import Path
 
 from flask import (Flask, abort, flash, g, redirect, render_template, request,
-                   session, url_for)
+                   send_file, session, url_for)
 from werkzeug.security import check_password_hash
 from werkzeug.utils import secure_filename
 
-from . import access, audit, intake, workflow, workqueue
+from . import access, audit, finder, intake, workflow, workqueue
 from .config import load_settings
 from .db import connect, init_schema
 from .extraction import get_extractor
@@ -45,7 +45,8 @@ def create_app(settings=None, conn=None):
 
     @app.context_processor
     def helpers():
-        return {"label": label, "fmt": _fmt, "fmt_day": _fmt_day, "today": date.today()}
+        return {"label": label, "fmt": _fmt, "fmt_day": _fmt_day, "fmt_time": _fmt_time,
+                "today": date.today(), "day_label": workqueue.day_label}
 
     @app.errorhandler(access.AccessDenied)
     def denied(exc):
@@ -79,7 +80,7 @@ def create_app(settings=None, conn=None):
                 session["user_id"] = user["id"]
                 audit.record(db(), user["username"], "login")
                 db().commit()
-                return redirect(request.args.get("next") or url_for("queue"))
+                return redirect(request.args.get("next") or url_for("coming_in"))
             flash("Wrong username or password.", "error")
         users = db().execute("SELECT username, display_name FROM users ORDER BY id").fetchall()
         return render_template("login.html", users=users)
@@ -89,9 +90,16 @@ def create_app(settings=None, conn=None):
         session.clear()
         return redirect(url_for("login"))
 
-    # ------------------------------------------------------------ queue + tasks
+    # ------------------------------------------------------------ home, queue, tasks
 
     @app.route("/")
+    @login_required
+    def coming_in():
+        days = workqueue.coming_in(db(), g.user)
+        ranked, needs_date = workqueue.build_queue(db(), g.user)
+        return render_template("coming_in.html", days=days, needs_date=len(needs_date))
+
+    @app.route("/queue")
     @login_required
     def queue():
         mode = request.args.get("mode", "soonest")
@@ -128,8 +136,7 @@ def create_app(settings=None, conn=None):
             " WHERE t.matter_id = ? ORDER BY t.status DESC, t.due_date", (matter_id,))]
         return render_template(
             "matter.html", m=m, candidates=candidates, tasks=tasks,
-            documents=conn.execute("SELECT id, filename, source, doc_type, received_at, status"
-                                   " FROM documents WHERE matter_id = ? ORDER BY id", (matter_id,)).fetchall(),
+            documents=finder.document_rows(conn, g.user, matter_id=matter_id),
             flags=conn.execute("SELECT * FROM flags WHERE matter_id = ? ORDER BY status DESC, id",
                                (matter_id,)).fetchall(),
             history=audit.history(conn, matter_id),
@@ -138,14 +145,65 @@ def create_app(settings=None, conn=None):
             users=_users(conn),
         )
 
+    # ------------------------------------------------------------ documents + search
+
+    @app.route("/documents")
+    @login_required
+    def documents_list():
+        order = request.args.get("order", "urgent")
+        doc_type = request.args.get("type") or None
+        docs = finder.list_documents(db(), g.user, order, doc_type)
+        return render_template("documents.html", docs=docs, order=order, orders=finder.DOC_ORDERS,
+                               doc_type=doc_type, doc_types=DOC_TYPES,
+                               staff=g.user["role"] in ("paralegal", "admin"))
+
+    @app.route("/search")
+    @login_required
+    def search():
+        q = request.args.get("q", "")
+        return render_template("search.html", q=q, results=finder.search(db(), g.user, q))
+
     @app.route("/documents/<int:doc_id>")
     @login_required
     def document(doc_id):
-        doc = db().execute("SELECT * FROM documents WHERE id = ?", (doc_id,)).fetchone()
+        conn = db()
+        doc = conn.execute("SELECT d.*, m.matter_number, m.client_name FROM documents d"
+                           " JOIN matters m ON m.id = d.matter_id WHERE d.id = ?", (doc_id,)).fetchone()
         if doc is None:
             abort(404)
-        access.require_view(db(), g.user, doc["matter_id"])
-        return render_template("document.html", doc=doc, highlight=request.args.get("q", ""))
+        access.require_view(conn, g.user, doc["matter_id"])
+        found = conn.execute("SELECT * FROM candidates WHERE document_id = ? ORDER BY field, id",
+                             (doc_id,)).fetchall()
+        return render_template("document.html", doc=doc, found=found,
+                               names=finder.names_by_document(conn, [doc_id]).get(doc_id, []),
+                               highlight=request.args.get("q", ""),
+                               staff=g.user["role"] in ("paralegal", "admin"))
+
+    @app.route("/documents/<int:doc_id>/file")
+    @login_required
+    def document_file(doc_id):
+        """Open the original file (PDF, image or text) exactly as it was received."""
+        conn = db()
+        doc = conn.execute("SELECT * FROM documents WHERE id = ?", (doc_id,)).fetchone()
+        if doc is None:
+            abort(404)
+        access.require_view(conn, g.user, doc["matter_id"])
+        folder = Path(app.extensions["casesort"]["settings"].upload_dir).resolve()
+        path = (folder / f"{doc['sha256'][:12]}_{doc['filename']}").resolve()
+        if folder not in path.parents or not path.exists():
+            abort(404)
+        audit.record(conn, g.user["username"], "original_file_opened", doc["matter_id"],
+                     document_id=doc_id, filename=doc["filename"])
+        conn.commit()
+        return send_file(path, download_name=doc["filename"])
+
+    @app.post("/documents/<int:doc_id>/important")
+    @login_required
+    def document_important(doc_id):
+        important = request.form.get("important") == "1"
+        act(workflow.set_important, doc_id, important,
+            success="Marked as important." if important else "No longer marked important.")
+        return redirect(request.referrer or url_for("documents_list"))
 
     # ------------------------------------------------------------ staff actions
 
@@ -285,6 +343,13 @@ def _fmt(iso_value):
         return datetime.fromisoformat(iso_value).strftime("%a %b %d, %Y · %I:%M %p")
     except ValueError:
         return iso_value
+
+
+def _fmt_time(iso_value):
+    try:
+        return datetime.fromisoformat(iso_value).strftime("%I:%M %p").lstrip("0")
+    except (ValueError, TypeError):
+        return iso_value or ""
 
 
 def _fmt_day(iso_value):

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "_macros.html" as doc with context %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<h1>Search</h1>
+<form method="get" class="inline bigsearch">
+  <input name="q" value="{{ q }}" placeholder="Name, case number, file name or any word in a document" autofocus>
+  <button>Search</button>
+</form>
+
+{% if q|length < 2 %}
+  <p class="muted">Type at least two letters.</p>
+{% else %}
+  <h2>Cases <span class="muted small">({{ results.cases|length }})</span></h2>
+  {% if results.cases %}
+  <table class="grid">
+    <thead><tr><th>Case</th><th>Client</th><th>Priority</th></tr></thead>
+    <tbody>{% for m in results.cases %}
+      <tr><td><a href="{{ url_for('matter', matter_id=m.id) }}" class="strong">{{ m.matter_number }}</a></td><td>{{ m.client_name }}</td>
+        <td><span class="tag p-{{ m.priority_level }}">{{ m.priority_level }}</span></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">No case matches.</p>{% endif %}
+
+  <h2>Documents <span class="muted small">({{ results.documents|length }})</span></h2>
+  {% if results.documents %}
+  <table class="grid">
+    <thead><tr><th>Document</th><th>Names on document</th><th>Filed under</th><th>Why it matched</th><th>Status</th></tr></thead>
+    <tbody>{% for d in results.documents %}
+      <tr>
+        <td>{{ doc.file_links(d) }}</td>
+        <td>{{ doc.names(d) }}</td>
+        <td><a href="{{ url_for('matter', matter_id=d.matter_id) }}">{{ d.matter_number }}</a><br><span class="muted small">{{ d.client_name }}</span></td>
+        <td class="small">{% for w in d.why %}<div>{{ w }}</div>{% endfor %}</td>
+        <td>{{ doc.problems(d) }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">No document matches.</p>{% endif %}
+  <p class="muted small">Results only include cases you are assigned to.</p>
+{% endif %}
+{% endblock %}

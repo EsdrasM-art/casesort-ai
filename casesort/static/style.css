@@ -13,7 +13,7 @@ code { background: #eef1f4; padding: 1px 5px; border-radius: 4px; }
 nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
 nav a { padding: 6px 10px; border-radius: 6px; }
 nav a.on, nav a:hover { background: rgba(255,255,255,.15); color: #fff; }
-.who { font-size: 13px; }
+.user { font-size: 13px; }
 .notice { background: #fff8e1; border-bottom: 1px solid #f0e2b0; padding: 6px 24px; font-size: 13px; color: #6b5500; }
 main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 60px; }
 h1 { font-size: 24px; margin: 4px 0 8px; }
@@ -54,3 +54,30 @@ pre.doc { background: var(--card); border: 1px solid var(--line); border-radius:
 pre.doc .hl { background: #fff3b0; outline: 2px solid #f1d64b; }
 .history td { font-size: 13px; } .kv { display: inline-block; margin-right: 10px; }
 ul.plain { padding-left: 18px; }
+
+/* search */
+form.search input { width: 220px; border: 0; padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,.95); }
+.bigsearch input { width: min(560px, 100%); font-size: 16px; padding: 9px 12px; }
+.bigsearch button { padding: 9px 16px; }
+button.ghost { background: #fff; color: var(--brand); border: 1px solid #c8d6e5; }
+/* names and unconfirmed values */
+.name { font-weight: 600; } .name.unconf, .unconf-tag { color: var(--muted); font-style: italic; font-weight: 400; }
+.tag.star { background: #fff4cc; color: #7a5a00; }
+/* coming in */
+h2.day { margin-top: 22px; }
+.visit { display: grid; grid-template-columns: 150px 1fr 1.2fr; gap: 18px; background: var(--card); border: 1px solid var(--line);
+         border-left: 5px solid var(--ok); border-radius: 10px; padding: 14px 18px; margin: 10px 0; }
+.visit.unconfirmed { border-left-color: var(--warn); }
+.visit .time { font-size: 22px; font-weight: 700; line-height: 1.1; margin-bottom: 4px; }
+.visit .person { font-size: 18px; font-weight: 700; }
+.visit .conflict { color: var(--bad); margin-top: 4px; }
+.visit .prep { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+.visit .file { padding: 2px 0; } .visit .file a { margin-right: 6px; }
+@media (max-width: 800px) { .visit { grid-template-columns: 1fr; } form.search input { width: 100%; } }
+a.btn { display: inline-block; padding: 3px 12px; border-radius: 6px; background: var(--brand); color: #fff; text-decoration: none; font-size: 13px; }
+/* keep the top bar on one line at laptop width */
+.topbar { gap: 16px; }
+nav a { padding: 6px 8px; font-size: 14px; }
+form.search input { width: 190px; }
+button.small { white-space: nowrap; }
+.bigsearch input { width: 480px; max-width: 100%; }

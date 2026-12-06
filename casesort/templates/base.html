@@ -8,16 +8,21 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="{{ url_for('queue') }}">CaseSort <span>AI</span></a>
+    <a class="brand" href="{{ url_for('coming_in') }}">CaseSort <span>AI</span></a>
     {% if g.user %}
     <nav>
+      <a href="{{ url_for('coming_in') }}" class="{{ 'on' if request.endpoint == 'coming_in' }}">Coming in</a>
       <a href="{{ url_for('queue') }}" class="{{ 'on' if request.endpoint == 'queue' }}">Work queue</a>
+      <a href="{{ url_for('documents_list') }}" class="{{ 'on' if request.endpoint == 'documents_list' }}">Documents</a>
       <a href="{{ url_for('tasks') }}" class="{{ 'on' if request.endpoint == 'tasks' }}">My tasks</a>
       <a href="{{ url_for('attorney_review') }}" class="{{ 'on' if request.endpoint == 'attorney_review' }}">Attorney review</a>
       {% if g.user.role != 'attorney' %}<a href="{{ url_for('intake_page') }}" class="{{ 'on' if request.endpoint == 'intake_page' }}">Add document</a>{% endif %}
       {% if g.user.role == 'admin' %}<a href="{{ url_for('audit_log') }}" class="{{ 'on' if request.endpoint == 'audit_log' }}">Audit log</a>{% endif %}
     </nav>
-    <div class="who">{{ g.user.display_name }} · <a href="{{ url_for('logout') }}">Log out</a></div>
+    <form class="search" action="{{ url_for('search') }}" method="get" role="search">
+      <input name="q" placeholder="Search name, case, file…" value="{{ request.args.get('q', '') if request.endpoint == 'search' }}" aria-label="Search">
+    </form>
+    <div class="user">{{ g.user.display_name }} · <a href="{{ url_for('logout') }}">Log out</a></div>
     {% endif %}
   </header>
   <div class="notice">Synthetic demo data. CaseSort shows facts, dates and follow-up work only. It gives no legal advice and contacts no one.</div>

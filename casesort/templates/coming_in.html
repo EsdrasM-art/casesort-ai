@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Coming in{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Coming in</h1>
+    <p class="muted">Upcoming client appointments in the order people arrive, with their files ready to open.</p>
+  </div>
+  <p class="muted small">{{ needs_date }} case(s) have no confirmed date yet · <a href="{{ url_for('queue') }}">Work queue</a></p>
+</div>
+
+{% for day, visits in days %}
+  <h2 class="day">{{ day_label(day) }} <span class="muted small">{{ day.strftime('%b') }} {{ day.day }}</span></h2>
+  {% for v in visits %}
+  <div class="visit {{ 'unconfirmed' if not v.confirmed }}">
+    <div class="when">
+      <div class="time">{{ fmt_time(v.when) }}</div>
+      {% if v.confirmed %}<span class="tag ok">Confirmed</span>{% else %}<span class="tag warn">Not confirmed</span>{% endif %}
+      {% if v.conflict %}<div class="small conflict">Other time{{ 's' if v.other_times|length > 1 }} found: {% for t in v.other_times %}{{ fmt_time(t) }}{% if t[:10] != v.when[:10] %} ({{ fmt_day(t) }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+    </div>
+    <div class="person-col">
+      <div class="person">{{ v.client_name }}</div>
+      <a href="{{ url_for('matter', matter_id=v.matter_id) }}">{{ v.matter_number }}</a>
+      {% if v.open_tasks %}
+        <div class="prep">
+          {% for t in v.open_tasks %}<div class="small">{% if t.overdue %}<span class="tag bad">overdue</span> {% endif %}{% if t.needs_attorney %}<span class="tag atty">Attorney</span> {% endif %}{{ t.title }} <span class="muted">· {{ t.owner_name }} · due {{ fmt_day(t.due_date) }}</span></div>{% endfor %}
+        </div>
+      {% else %}<div class="small muted">Nothing open on this case.</div>{% endif %}
+    </div>
+    <div class="files">
+      <div class="muted small">Files</div>
+      {% for d in v.documents %}
+        <div class="file">
+          <a href="{{ url_for('document', doc_id=d.id) }}">{{ d.filename }}</a>
+          <a class="small" href="{{ url_for('document_file', doc_id=d.id) }}" target="_blank">open</a>
+          {% if d.source %}<span class="tag pin">appointment from here</span>{% endif %}
+          {% if d.status == 'unreadable' %}<span class="tag bad">unreadable</span>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="card"><p>No upcoming appointments found in the documents you can see.</p></div>
+{% endfor %}
+{% endblock %}
