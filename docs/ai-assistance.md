@@ -25,7 +25,7 @@ The course asks for a record of material AI assistance, what was rejected or rev
 
 ## How the AI's work was checked
 
-- 62 automated tests, written against the requirement IDs from Assignment 1, plus new requirements FR-13 to FR-18.
+- 62 automated tests, written against the requirement IDs from Assignment 1, plus new requirements FR-13 to FR-20.
 - Ran the app and clicked through every page as each of the four demo users; screenshots are in `docs/screenshots/`.
 - The extractor's output is never trusted. Every proposed item must quote the document, and every quote is checked.
 
