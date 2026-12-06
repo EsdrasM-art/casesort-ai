@@ -122,3 +122,10 @@ def test_fr10_history_of_a_matter_can_be_rebuilt(conn, users):
     assert actions[0] == "matter_opened"
     assert {"document_registered", "candidate_extracted", "candidate_confirmed"} <= set(actions)
     assert all(h["actor"] and h["ts"] for h in audit.history(conn))
+
+
+def test_date_tasks_cannot_be_closed_by_hand(conn, users):
+    task = conn.execute("SELECT * FROM tasks WHERE matter_id = ? AND title LIKE 'Resolve%'",
+                        (matter_id(conn, "2026-PI-0141"),)).fetchone()
+    with pytest.raises(workflow.WorkflowError):
+        workflow.complete_task(conn, users["pat"], task["id"], "looked at it")

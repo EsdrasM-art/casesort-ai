@@ -1,5 +1,7 @@
 {% set can_close = (t.needs_attorney and g.user.role in ('attorney', 'admin')) or (not t.needs_attorney and g.user.role != 'attorney') %}
-{% if can_close %}
+{% set auto = (not t.needs_attorney) and t.flag_kind in ('missing_date', 'date_conflict') %}
+{% if auto %}<div class="muted small">Closes when the dates are reviewed.</div>{% endif %}
+{% if can_close and not auto %}
 <form method="post" action="{{ url_for('complete_task', tid=t.id) }}" class="inline">
   <input name="note" required placeholder="{{ 'Attorney decision (required)' if t.needs_attorney else 'What was done (required)' }}">
   <button class="small">{{ 'Record decision' if t.needs_attorney else 'Close' }}</button>

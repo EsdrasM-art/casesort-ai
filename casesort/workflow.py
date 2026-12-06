@@ -235,6 +235,8 @@ def complete_task(conn, user, task_id, note):
             raise access.AccessDenied("Only the attorney can close an attorney-review item.")
     elif user["role"] == "attorney":
         raise access.AccessDenied("Attorneys only close items escalated to them.")
+    if not task["needs_attorney"] and _auto_closing(conn, task):
+        raise WorkflowError("This task closes by itself once the dates are reviewed.")
     if not note.strip():
         raise WorkflowError("Closing a task needs a note.")
     conn.execute(
@@ -243,6 +245,14 @@ def complete_task(conn, user, task_id, note):
     action = "attorney_decision_recorded" if task["needs_attorney"] else "task_completed"
     audit.record(conn, user["username"], action, task["matter_id"], task_id=task_id, note=note)
     conn.commit()
+
+
+def _auto_closing(conn, task):
+    """Tasks for missing/conflicting dates close when the dates are fixed, not by hand."""
+    if task["flag_id"] is None:
+        return False
+    flag = conn.execute("SELECT kind FROM flags WHERE id = ?", (task["flag_id"],)).fetchone()
+    return flag["kind"] in ("missing_date", "date_conflict")
 
 
 def escalate_task(conn, user, task_id, reason):

@@ -123,7 +123,8 @@ def create_app(settings=None, conn=None):
             " JOIN documents d ON d.id = c.document_id LEFT JOIN users u ON u.id = c.reviewed_by"
             " WHERE c.matter_id = ? ORDER BY c.field, c.id", (matter_id,)).fetchall()
         tasks = [dict(t, overdue=is_overdue(t)) for t in conn.execute(
-            "SELECT t.*, u.display_name AS owner_name FROM tasks t JOIN users u ON u.id = t.owner_id"
+            "SELECT t.*, u.display_name AS owner_name, f.kind AS flag_kind FROM tasks t"
+            " JOIN users u ON u.id = t.owner_id LEFT JOIN flags f ON f.id = t.flag_id"
             " WHERE t.matter_id = ? ORDER BY t.status DESC, t.due_date", (matter_id,))]
         return render_template(
             "matter.html", m=m, candidates=candidates, tasks=tasks,

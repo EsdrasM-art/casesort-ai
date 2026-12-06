@@ -117,8 +117,9 @@ def build_queue(conn, user, mode="soonest", today=None):
 def tasks_for(conn, user, only_mine=True, today=None):
     ids = access.visible_matter_ids(conn, user)
     rows = conn.execute(
-        "SELECT t.*, m.matter_number, m.client_name, u.display_name AS owner_name"
+        "SELECT t.*, m.matter_number, m.client_name, u.display_name AS owner_name, f.kind AS flag_kind"
         " FROM tasks t JOIN matters m ON m.id = t.matter_id JOIN users u ON u.id = t.owner_id"
+        " LEFT JOIN flags f ON f.id = t.flag_id"
         " WHERE t.status = 'open' ORDER BY t.due_date, t.id"
     ).fetchall()
     out = []
